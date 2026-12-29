@@ -264,6 +264,12 @@ data class VeneraSpacingTokens(
     val glassToastHeight: Dp = 42.dp,
     /** 悬浮筛选/操作胶囊高度（规范 6.10 / 7.3：36–40dp）。 */
     val glassFilterPillHeight: Dp = 36.dp,
+    /** 悬浮分段条高度（规范 6.1 第 13 项：36–40dp 量级）。 */
+    val glassSegmentHeight: Dp = 40.dp,
+    /** 分组标题主色竖条宽（同 groupAccentBarWidth，首页分组头引用名）。 */
+    val sectionAccentWidth: Dp = 3.dp,
+    /** 分组标题主色竖条高（同 groupAccentBarHeight，首页分组头引用名）。 */
+    val sectionAccentHeight: Dp = 15.dp,
     /** 悬浮底栏宽度上限（规范第 3 节：380dp，大屏防过宽）。 */
     val floatingNavBarMaxWidth: Dp = 380.dp,
     /** 悬浮底栏内边距（规范第 3 节：6dp）。 */
