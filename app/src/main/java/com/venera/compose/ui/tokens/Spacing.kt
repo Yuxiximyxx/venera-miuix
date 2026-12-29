@@ -276,6 +276,24 @@ data class VeneraSpacingTokens(
     val dialogEdgeMargin: Dp = 16.dp,
     /** 弹出菜单最大宽（规范 7.3：280dp）。 */
     val popupMenuMaxWidth: Dp = 280.dp,
+    /** 弹窗最大宽（大屏收口 420dp，手机档受屏宽 − 32dp 约束）。 */
+    val dialogMaxWidth: Dp = 420.dp,
+    /** 悬浮件柔和环境投影高度（规范 6.3：12dp）。 */
+    val floatingShadowElevation: Dp = 12.dp,
+    /** 顶栏圆钮内图标尺寸（规范 7.3：24dp）。 */
+    val topBarIconSize: Dp = 24.dp,
+    /** 悬浮底栏药丸基础折射高（规范第 3 节：24dp，受药丸高/2 封顶）。 */
+    val pillBaseRefraction: Dp = 24.dp,
+    /** 悬浮底栏药丸按压折射高增幅（规范第 3 节：+10dp）。 */
+    val pillPressRefractionHeight: Dp = 10.dp,
+    /** 悬浮底栏药丸按压折射量增幅（规范第 3 节：+14dp）。 */
+    val pillPressRefractionAmount: Dp = 14.dp,
+    /** 悬浮底栏外壳磨砂模糊半径（规范第 3 节：10dp 静谧磨砂基底）。 */
+    val navShellBlurRadius: Dp = 10.dp,
+    /** 悬浮底栏药丸内阴影满格半径（规范第 3 节：8dp）。 */
+    val pillInnerShadowRadius: Dp = 8.dp,
+    /** 悬浮件橡皮筋最大拖拽位移（规范第 3 / 6.5 节：4dp）。 */
+    val rubberBandMaxOffset: Dp = 4.dp,
     /** 悬浮底栏外壳高度（规范第 3 节：68dp）。 */
     val bottomBarHeight: Dp = 68.dp,
     /** 悬浮底栏距系统导航栏安全区之上的间距（规范第 3 节：16dp）。 */
@@ -703,13 +721,13 @@ val Md3Shapes = VeneraShapeTokens(
     badge = 8.dp,
 )
 
-/** MIUIX 形状：更大的圆角、更强的连续性，与 miuix-compose 观感一致。 */
+/** MIUIX 形状：规范第 0/2 节全应用卡片统一 16dp 连续角，嵌套内层按同心公式收小（max(0, 16 − 内缩)）。 */
 val MiuixShapes = VeneraShapeTokens(
     extraSmall = 6.dp,
-    small = 10.dp,
-    medium = 14.dp,
-    large = 18.dp,
-    extraLarge = 30.dp,
-    card = 18.dp,
+    small = 8.dp,
+    medium = 12.dp,
+    large = 16.dp,
+    extraLarge = 28.dp,
+    card = 16.dp,
     badge = 10.dp,
 )

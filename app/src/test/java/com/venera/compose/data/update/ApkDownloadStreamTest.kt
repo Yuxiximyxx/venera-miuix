@@ -120,12 +120,12 @@ class ApkDownloadStreamTest {
     fun `失败读数念的是该问责的那个域名`() {
         assertEquals(
             "github.com",
-            hostOf("https://github.com/w13630039663-bit/venera-miuix/releases/download/v2.0.3-miuix/a.apk"),
+            hostOf("https://github.com/Yuxiximyxx/venera-miuix/releases/download/v2.1.6-miuix/a.apk"),
         )
         // 镜像的形状是"前缀里面又套一条完整 URL"，念出内层域名等于把别人的失败算到 GitHub 头上。
         assertEquals(
             "gh-proxy.com",
-            hostOf("https://gh-proxy.com/https://github.com/w13630039663-bit/venera-miuix/releases/download/a.apk"),
+            hostOf("https://gh-proxy.com/https://github.com/Yuxiximyxx/venera-miuix/releases/download/a.apk"),
         )
         assertEquals("example.com", hostOf("https://example.com"))
     }

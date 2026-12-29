@@ -117,12 +117,12 @@ internal fun AppearanceSettings(prefs: AppearancePreferences, onBack: () -> Unit
             )
         }
         SettingsGroup("导航栏") {
-            SettingsSelect("导航栏样式", navigationBar.name, listOf("DOCKED" to "贴边式画框栏", "MD3" to "Miuix 悬浮栏", "LIQUID_GLASS" to "Liquid Glass 液态玻璃（默认）"), { prefs.setNavigationBarStyle(NavigationBarStyle.valueOf(it)) })
+            SettingsSelect("导航栏样式", navigationBar.name, listOf("DOCKED" to "标准通栏底栏", "MD3" to "Miuix 悬浮栏", "LIQUID_GLASS" to "Liquid Glass 液态玻璃（默认）"), { prefs.setNavigationBarStyle(NavigationBarStyle.valueOf(it)) })
             Text(
-                "贴边栏更紧凑；液态玻璃需要 Android 13 及以上，低版本显示普通悬浮栏。",
+                "通栏底栏为标准 MIUIX 形态；液态玻璃需要 Android 13 及以上，低版本回退普通悬浮栏。",
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 fontSize = tokens.type.caption,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = tokens.spacing.pageEdgeMargin, vertical = tokens.spacing.space4),
             )
         }
         SettingsGroup("首页顶栏") {

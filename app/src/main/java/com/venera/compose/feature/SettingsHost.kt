@@ -20,6 +20,7 @@ import com.venera.compose.MainActivity
 import com.venera.compose.SettingsSubActivity
 import com.venera.compose.data.api.BusinessPorts
 import com.venera.compose.data.prefs.VeneraPreferences
+import com.venera.compose.feature.settings.AboutScreen
 import com.venera.compose.feature.settings.AppearanceSettings
 import com.venera.compose.feature.settings.AppSettings
 import com.venera.compose.feature.settings.BlockingRulesSettings
@@ -103,6 +104,7 @@ enum class SettingsSubScreen {
     LOCAL_FAVORITES,
     APP,
     NETWORK,
+    ABOUT,
 
     // 分区内部再往下走的叶子页
     LINE_SPEEDTEST,
@@ -207,6 +209,7 @@ fun VeneraSettingsSubHost(screen: SettingsSubScreen, arg: String?) {
                 onBack = ::back,
                 onSpeedTest = { open(SettingsSubScreen.LINE_SPEEDTEST) },
             )
+            SettingsSubScreen.ABOUT -> AboutScreen(prefs = comicPrefs, onBack = ::back)
             SettingsSubScreen.LINE_SPEEDTEST -> PreferredIpSpeedTestScreen(prefs = networkPrefs, onBack = ::back)
 
             SettingsSubScreen.SOURCE_MANAGE -> ComicSourceScreen(onNavigateBack = ::back)

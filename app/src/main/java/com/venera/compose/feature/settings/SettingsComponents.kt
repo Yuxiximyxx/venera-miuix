@@ -23,8 +23,6 @@ import com.venera.compose.components.venera.VeneraTopAppBar
 import com.venera.compose.components.venera.blurBackdropSource
 import com.venera.compose.components.venera.rememberTopBarBackdrop
 import com.venera.compose.components.venera.rememberVeneraTopAppBarBehavior
-import com.venera.compose.components.venera.veneraGlassCardColors
-import com.venera.compose.components.venera.veneraGlassSurface
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
@@ -41,7 +39,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.venera.compose.components.contentMaxWidthFor
 import com.venera.compose.components.wideScreenLayoutMode
-import com.venera.compose.ui.tokens.VeneraGlassRole
 import com.venera.compose.ui.tokens.VeneraTokens
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -70,47 +67,52 @@ import com.venera.compose.data.api.BusinessPorts
  *    没有 miuix Scaffold，接上就得到"点了没反应的假弹窗"。能用的窗口级件叫 `WindowDialog`。
  */
 
-/** 对应原版 SettingsSection：标题在卡片外，行靠留白区分。 */
+/** 对应原版 SettingsSection：组题在卡片外上方（主色竖条+14sp Medium），分组卡按规范 4/6.1 恒保持实色 16dp 圆角卡。 */
 @Composable
 internal fun SettingsGroup(title: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    val tokens = VeneraTokens
     if (title != null) SettingsGroupTitle(title)
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            // 圆角取 CardDefaults.CornerRadius（miuix Card 这处本来就用默认值 16dp），
-            // 不是 tokens.shape.card —— 玻璃必须裁在同一圈上，否则 SOLID 档会先变一次圆角。
-            .veneraGlassSurface(VeneraGlassRole.SETTINGS_GROUP, CardDefaults.CornerRadius),
-        colors = veneraGlassCardColors(),
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = tokens.shape.card,
+        colors = CardDefaults.defaultColors().copy(color = tokens.color.surfaceContainerHigh),
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(vertical = VeneraTokens.spacing.space2),
+            Modifier.fillMaxWidth().padding(vertical = tokens.spacing.space2),
             content = content,
         )
     }
-    Spacer(Modifier.height(VeneraTokens.spacing.space4))
+    Spacer(Modifier.height(tokens.spacing.space6))
 }
 
 /**
- * 只有分组标题、没有卡片容器。
- *
- * 抽出来给"分组里摆的是自绘卡片"的那种分区用（画廊设置的账号区就是 —— 那两张卡本身
- * 已经是 VeneraCard，再套一层 SettingsGroup 的 Card 就是卡里嵌卡）。
- * 标题样式仍由 [SettingsGroup] 走这一处，两份实现必然漂的毛病从这里就不存在。
+ * 只有分组标题、没有卡片容器（规范 4.1：主色竖条 3dp + 14sp Medium 前景色，不许灰色小字裸标题）。
  */
 @Composable
 internal fun SettingsGroupTitle(title: String) {
     val tokens = VeneraTokens
-    Text(
-        text = title,
-        fontSize = tokens.type.sectionTitle,
-        fontWeight = tokens.type.weightSemibold,
-        color = tokens.color.textSecondary,
+    Row(
         modifier = Modifier.padding(
-            start = tokens.spacing.rowHorizontal,
-            top = tokens.spacing.rowHorizontal,
-            bottom = tokens.spacing.space3,
+            top = tokens.spacing.pageEdgeMargin,
+            bottom = tokens.spacing.space4,
         ),
-    )
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(tokens.spacing.groupAccentBarWidth)
+                .height(tokens.spacing.groupAccentBarHeight)
+                .clip(RoundedCornerShape(tokens.spacing.space1))
+                .background(tokens.color.primary),
+        )
+        Spacer(Modifier.width(tokens.spacing.space4))
+        Text(
+            text = title,
+            fontSize = tokens.type.sectionTitle,
+            fontWeight = tokens.type.weightMedium,
+            color = tokens.color.textPrimary,
+        )
+    }
 }
 
 @Composable
@@ -145,9 +147,10 @@ internal fun SettingsAction(
     Row(
         Modifier
             .fillMaxWidth()
+            .heightIn(min = tokens.spacing.settingRowMinHeight)
             .clickable(enabled = enabled && onClick != null) { onClick?.invoke() }
             .padding(
-                horizontal = tokens.spacing.rowHorizontal,
+                horizontal = tokens.spacing.pageEdgeMargin,
                 vertical = tokens.spacing.rowVertical,
             ),
         verticalAlignment = Alignment.CenterVertically,
@@ -175,10 +178,11 @@ internal fun SettingsToggle(
     Row(
         Modifier
             .fillMaxWidth()
+            .heightIn(min = tokens.spacing.settingRowMinHeight)
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
             .padding(
-                horizontal = tokens.spacing.rowHorizontal,
-                vertical = tokens.spacing.space5,
+                horizontal = tokens.spacing.pageEdgeMargin,
+                vertical = tokens.spacing.rowVertical,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -208,10 +212,8 @@ internal fun SettingsSelect(
         title = title,
         confirmText = "取消",
         content = {
-            // 弹窗内选项统一走 VeneraOptionRow（控件体系统一 · 阶段 2）：
-            // 单选语义、整行可点、选中由行首 Radio 标记表达（不再用"已选择"文字凑）。
-            // 业务入口不变：仍是 SettingsAction 打开弹窗，onSelected 后关窗。
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            // 规范 4.3：设置类单选统一竖排勾选行（行高 56dp、选中行尾主色对勾、未选中行尾留空）。
+            Column {
                 options.forEach { (key, text) ->
                     VeneraOptionRow(
                         title = text,
@@ -243,8 +245,8 @@ internal fun SettingsSlider(
     val tokens = VeneraTokens
     Column(
         Modifier.padding(
-            horizontal = tokens.spacing.rowHorizontal,
-            vertical = tokens.spacing.space5,
+            horizontal = tokens.spacing.pageEdgeMargin,
+            vertical = tokens.spacing.rowVertical,
         )
     ) {
         Text(
@@ -365,8 +367,8 @@ internal fun SettingsPage(
             Column(
                 Modifier
                     .padding(
-                        start = tokens.spacing.screenHorizontal,
-                        end = tokens.spacing.screenHorizontal,
+                        start = tokens.spacing.pageEdgeMargin,
+                        end = tokens.spacing.pageEdgeMargin,
                         // hero 不在场：内容自顶栏折叠区下方开始（旧几何）；
                         // 在场：第一组卡**叠在图的下段上**（hero 占位已让出 overlap），
                         // 只留呼吸缝 —— 组标题落在图底溶接渐变带里，灰字仍可读。

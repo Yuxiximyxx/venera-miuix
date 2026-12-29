@@ -48,7 +48,10 @@ class AndroidUxPlatformServices(
     }
 
     override fun toast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        // 规范 6.10：应用内优先走悬浮玻璃胶囊 Toast；无渲染宿主的独立场景回落系统 Toast。
+        if (!com.venera.compose.components.venera.VeneraToastHostController.show(message)) {
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
     }
 
     override suspend fun awaitNextFrame() {

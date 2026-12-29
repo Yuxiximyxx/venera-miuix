@@ -154,8 +154,8 @@ fun SharedTransitionScope.AndroidHomeScreen(
                 .nestedScroll(topBarBehavior.nestedScrollConnection)
                 .blurBackdropSource(topBarBackdrop),
             contentPadding = PaddingValues(
-                start = tokens.spacing.rowHorizontal,
-                end = tokens.spacing.rowHorizontal,
+                start = tokens.spacing.pageEdgeMargin,
+                end = tokens.spacing.pageEdgeMargin,
                 // ── 顶部内边距**不吃** `topBarFloor` 那枚 104dp 的地板 ──
                 //
                 // **顶栏带大标题**的页面量的：104 = 折叠行 52 + 大标题行 52。而首页的顶栏是
@@ -405,7 +405,7 @@ fun SharedTransitionScope.AndroidHomeScreen(
                     Column {
                         HomeTrackHeader(
                             title = "推荐漫画",
-                            enTag = "FOR YOU",
+                            enTag = "",
                             accentColor = tokens.color.primary,
                             trailing = {
                                 Row(
@@ -524,8 +524,8 @@ fun SharedTransitionScope.AndroidHomeScreen(
                     Column {
                         HomeTrackHeader(
                             title = "画廊",
-                            enTag = "GALLERY",
-                            accentColor = Color(0xFF93D2C8),
+                            enTag = "",
+                            accentColor = tokens.color.primary,
                             trailing = {
                                 Text(
                                     text = "每日热门 ›",

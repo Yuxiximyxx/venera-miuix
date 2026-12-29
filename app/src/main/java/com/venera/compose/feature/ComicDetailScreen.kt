@@ -403,13 +403,13 @@ fun SharedTransitionScope.AndroidComicDetailScreen(
                 .fillMaxSize()
                 .blurBackdropSource(detailBackdrop),
             contentPadding = PaddingValues(
-                start = tokens.spacing.rowHorizontal,
-                end = tokens.spacing.rowHorizontal,
+                start = tokens.spacing.pageEdgeMargin,
+                end = tokens.spacing.pageEdgeMargin,
                 top = statusBarTop + tokens.spacing.detailTopBarClearance,
                 // 底部留白走 LocalBottomBarClearance（无底栏子页为 nav inset + 24dp，双栏平板页随宿主）。
                 bottom = LocalBottomBarClearance.current,
             ),
-            verticalArrangement = Arrangement.spacedBy(tokens.spacing.sectionGap)
+            verticalArrangement = Arrangement.spacedBy(tokens.spacing.space6)
         ) {
             //    它排在 LazyColumn 的第 0 项，一出现就把 hero 往下顶 —— 顶掉的那一截正是
             //    见本页末尾的 VeneraDialog；弹窗是独立窗口，不占页面流。

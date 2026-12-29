@@ -79,11 +79,11 @@ class UiAuditG1Test {
             "漫画详情这一页又不垫让位了（P1-4：底栏带与「预览 (12 页)」行坐标重叠）",
             paths.any { it.endsWith("feature/ComicDetailScreen.kt") },
         )
-        // 对照：那一页的让位是加在 contentPadding 的 bottom 上，而不是新造一个数。
+        // 对照：那一页的让位是加在 contentPadding 的 bottom 上，而不是新造一个数（LocalBottomBarClearance 已含 24dp 无底栏留白）。
         val detail = codeText("com/venera/compose/feature", "ComicDetailScreen.kt")
         assertEquals(
             1,
-            Regex("""bottom = LocalBottomBarClearance\.current \+ tokens\.spacing\.space8""").findAll(detail).count(),
+            Regex("""bottom = LocalBottomBarClearance\.current\b""").findAll(detail).count(),
         )
     }
 }

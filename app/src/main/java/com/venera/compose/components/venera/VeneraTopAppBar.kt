@@ -217,9 +217,9 @@ fun VeneraTopAppBar(
                     .progressiveTextureBlur(
                         backdrop = backdrop,
                         shape = RectangleShape,
-                        // 从状态栏开始 100% 强度模糊，底部平滑衰减至 0，curve = 2.2f 杜绝硬切边缘
+                        // 规范 6.6：模糊带=状态栏+标题区高度，24dp 量级垂直渐进衰减（1→0），采样只采内容层。
                         gradient = ProgressiveBlur.Top.copy(curve = 2.2f),
-                        blurRadius = 10f,
+                        blurRadius = 24f,
                         colors = BlurDefaults.blurColors(
                             blendColors = listOf(
                                 // 低强度补底：只负责提升文字对比，不再把玻璃推向白色。

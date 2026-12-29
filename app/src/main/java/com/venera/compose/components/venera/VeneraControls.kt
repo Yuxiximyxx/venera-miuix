@@ -2,18 +2,33 @@ package com.venera.compose.components.venera
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.venera.compose.ui.tokens.LocalVeneraDarkTheme
+import com.venera.compose.ui.tokens.VeneraGlassColors
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,7 +45,6 @@ import com.venera.compose.data.platform.AppearanceStyle
 import com.venera.compose.ui.tokens.VeneraGlassRole
 import com.venera.compose.ui.tokens.VeneraTokens
 import com.venera.compose.ui.tokens.veneraGlassEnabled
-import androidx.compose.material3.AlertDialog as Md3AlertDialog
 import androidx.compose.material3.IconButton as Md3IconButton
 import androidx.compose.material3.Slider as Md3Slider
 import androidx.compose.material3.Switch as Md3Switch
@@ -43,7 +57,6 @@ import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.Slider as MiuixSlider
 import top.yukonga.miuix.kmp.basic.Switch as MiuixSwitch
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
-import top.yukonga.miuix.kmp.window.WindowDialog
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.Button as Md3Button
 import androidx.compose.material3.ButtonDefaults as Md3ButtonDefaults
@@ -609,24 +622,14 @@ fun VeneraTextField(
 }
 
 /**
- * 对话框。主体只有一个槽位（[content]），因为两家在这里的差别仅是**名字**：
- * M3 叫 `text: ColumnScope.() -> Unit`，miuix 叫 `content: () -> Unit`。按钮两家都是"放进去的"，
- * 只是 M3 有专用 `confirmButton/dismissButton` 槽、miuix 要自己排在 content 里 ——
- * 所以按钮走 [confirmText]/[dismissText] 这四件参数，两家各自摆位，**调用点不碰**。
- *
- * `show` 而不是 `if (show) { … }`：miuix 的窗口件自己管进出场，把它包在 if 里会丢掉退场动画；
- * M3 侧反过来必须条件组合（`AlertDialog` 没有 show 参数），这一差异**封在这里面**。
- *
- * ⚠️ **这一件刻意不参与材质轴（液态玻璃）**，别来"补统一"：`WindowDialog` 的内容跑在独立的
- * `androidx.compose.ui.window.Dialog` 窗口里，而玻璃采样的是**宿主窗口**的 RenderNode ——
- * 跨窗口取不到，贴上去只会是一块空白底板。弹窗在玻璃档保持实底是物理限制，不是漏做。
- *
- * @param onConfirm 省略时回落 [onDismissRequest]（M3 的确认框常有"点确定=关闭"的形态）。
- * @param confirmDestructive 确认按钮走错误色（"注销/删除"这类破坏性动作），两家都认，
- *   映射与 [VeneraTextButton] 共用同一条 [veneraTextColor]。
- * @param buttonsEnabled 两颗按钮的可用性闸门。源管理的"批量更新"弹窗在跑进度时要同时锁住
- *   两颗（调用点本来就是同一个条件），所以只给一个参数，不给 `confirmEnabled/dismissEnabled` 两位
- *   —— 两位参数会诱导出"只锁一颗"的调用点，而那是这两家都没保证能对齐的形态。
+ * 统一对话框（规范第 5 / 6.1 / 6.2 / 7.3 节）：
+ * 1. 当位于 [LocalVeneraModalHost] 宿主窗口内（MainActivity / VeneraSubActivityBase）：
+ *    通过兄弟覆盖层渲染**真液态玻璃弹窗**（采样内容层 backdrop、不采样底栏与自身），
+ *    压暗幕无动画直接出现/消失，高度封顶屏高 75% 且正文区内滚动、标题与按钮固定；
+ * 2. 弹窗在场时同步更新 [VeneraOverlayState]，自动隐藏底栏与其它采样玻璃层（同屏最多两层）；
+ * 3. 无宿主覆盖层时（独立 Dialog 窗口，跨窗口 backdrop 采样在 Android 上物理不可达）：
+ *    严格遵循规范 6.2 走**非采样磨砂填充 + 方向性高光描边 + 柔和投影**，不冒充液态玻璃，
+ *    并保留同样的 75% 限高滚动与无动画压暗幕。
  */
 @Composable
 fun VeneraDialog(
@@ -642,64 +645,88 @@ fun VeneraDialog(
     buttonsEnabled: Boolean = true,
     content: (@Composable () -> Unit)? = null,
 ) {
-    if (useMiuixWidgets) {
-        WindowDialog(show = show, modifier = modifier, title = title, onDismissRequest = onDismissRequest) {
-            Column(Modifier.fillMaxWidth()) {
-                content?.invoke()
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(VeneraTokens.spacing.space3, Alignment.End),
-                ) {
-                    dismissText?.let {
-                        MiuixTextButton(
-                            text = it,
-                            onClick = onDismiss ?: onDismissRequest,
-                            enabled = buttonsEnabled,
-                        )
-                    }
-                    confirmText?.let {
-                        val base = MiuixButtonDefaults.textButtonColors()
-                        MiuixTextButton(
-                            text = it,
-                            onClick = onConfirm ?: onDismissRequest,
-                            enabled = buttonsEnabled,
-                            colors = base.copy(
-                                textColor = veneraTextColor(
-                                    base.textColor,
-                                    Md3MaterialTheme.colorScheme.error,
-                                    confirmDestructive,
-                                ),
-                            ),
-                        )
-                    }
-                }
+    // 弹窗在场期间登记全局浮层锁，隐藏底栏与其它玻璃层（规范 6.1 同屏最多两层）。
+    DisposableEffect(show) {
+        if (show) {
+            VeneraOverlayState.acquireModal()
+            onDispose { VeneraOverlayState.releaseModal() }
+        } else {
+            onDispose {}
+        }
+    }
+
+    val host = LocalVeneraModalHost.current
+    if (host != null) {
+        val entry = remember(host) { host.createEntry() }
+        SideEffect {
+            entry.title = title
+            entry.onDismissRequest = onDismissRequest
+            entry.confirmText = confirmText
+            entry.onConfirm = onConfirm
+            entry.confirmDestructive = confirmDestructive
+            entry.dismissText = dismissText
+            entry.onDismiss = onDismiss
+            entry.buttonsEnabled = buttonsEnabled
+            entry.content = content
+        }
+        DisposableEffect(host, show) {
+            if (show) {
+                host.show(entry)
+                onDispose { host.remove(entry) }
+            } else {
+                host.remove(entry)
+                onDispose {}
             }
         }
-    } else if (show) {
-        Md3AlertDialog(
-            onDismissRequest = onDismissRequest,
-            modifier = modifier,
-            title = { Text(title) },
-            text = content?.let { { it() } },
-            confirmButton = {
-                confirmText?.let {
-                    VeneraTextButton(
-                        text = it,
-                        onClick = onConfirm ?: onDismissRequest,
-                        enabled = buttonsEnabled,
-                        destructive = confirmDestructive,
-                    )
-                }
-            },
-            dismissButton = dismissText?.let {
-                {
-                    VeneraTextButton(
-                        text = it,
-                        onClick = onDismiss ?: onDismissRequest,
-                        enabled = buttonsEnabled,
-                    )
-                }
-            },
-        )
+        return
+    }
+
+    // 独立 Dialog 窗口回退路径：跨窗口 backdrop 采样物理不可达（规范 6.2），
+    // 明确使用非采样磨砂 + 方向性高光描边 + 柔和投影，不冒充折射液态玻璃。
+    if (!show) return
+    val isDark = LocalVeneraDarkTheme.current
+    val tokens = VeneraTokens
+    val scrimColor = if (isDark) VeneraGlassColors.DialogScrimDark else VeneraGlassColors.DialogScrimLight
+
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(scrimColor)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismissRequest,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            VeneraGlassDialogCard(
+                title = title,
+                onDismissRequest = onDismissRequest,
+                confirmText = confirmText,
+                onConfirm = onConfirm,
+                confirmDestructive = confirmDestructive,
+                dismissText = dismissText,
+                onDismiss = onDismiss,
+                buttonsEnabled = buttonsEnabled,
+                content = content,
+                maxHeight = maxHeight * 0.75f,
+                backdrop = null,
+                isDark = isDark,
+                nonSampledFrosted = veneraGlassEnabled(),
+                modifier = modifier
+                    .padding(tokens.spacing.dialogEdgeMargin)
+                    .widthIn(max = tokens.spacing.dialogMaxWidth)
+                    .fillMaxWidth()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    ),
+            )
+        }
     }
 }

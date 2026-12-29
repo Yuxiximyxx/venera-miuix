@@ -577,3 +577,34 @@ internal object ImageOverlayColors {
     /** 图上动作钮（相机 / 清除）的底：45% 黑圆底，白图标。 */
     val ActionPill = Color(0x73000000)
 }
+
+/**
+ * 悬浮液态玻璃、药丸色调膜、高光轮廓与压暗幕的标准颜色令牌（规范第 0 / 3 / 5 / 6.9 / 6.10 节）。
+ *
+ * 收口在 `ui/tokens/` 供全应用共享，避免在组件文件中散落硬编码 `Color(0x...)`。
+ */
+object VeneraGlassColors {
+    /** 液态玻璃底栏药丸深色调膜：浅色主题 `#17171C`（叠加时取 α0.45）。 */
+    val PillDarkTintLight = Color(0xFF17171C)
+    /** 液态玻璃底栏药丸深色调膜：深色主题 `#000000`（叠加时取 α0.30）。 */
+    val PillDarkTintDark = Color(0xFF000000)
+    /** 玻璃质感关闭时底栏药丸实色降级深胶囊（规范 6.9：浅 `#17171C` / 深 `#3A3A3C`）。 */
+    val PillSolidFallbackDark = Color(0xFF3A3A3C)
+    /** 液态玻璃底栏磨砂壳体浅色/深色基底色。 */
+    val NavBarShellLight = Color(0xFFFAFAFA)
+    val NavBarShellDark = Color(0xFF121212)
+    /** `clear` 变体盖在亮背景时的遮光保护层（规范 0 / 6.8：黑 α0.35）。 */
+    val ClearScrim = Color(0x59000000)
+    /** 弹窗压暗幕（无动画直接出现/消失，深浅模式分别定值，规范第 5 节）。 */
+    val DialogScrimLight = Color(0x4D000000)
+    val DialogScrimDark = Color(0x80000000)
+    /** 悬浮三要素：方向性内高光描边（左上亮 α0.65 → 右下柔 α0.15，规范 6.3）。 */
+    val RimLightTopLeft = Color(0xA6FFFFFF)
+    val RimLightBottomRight = Color(0x26FFFFFF)
+    /** 纯黑/纯白底 1dp 轮廓保护描边（规范 6.10：深色白 α≈0.12 / 浅色黑 α≈0.08）。 */
+    val ContourDark = Color(0x1FFFFFFF)
+    val ContourLight = Color(0x14000000)
+    /** 非采样独立 Dialog 窗口磨砂面底色（跨窗口采样物理不可达时的磨砂替代，规范 6.2）。 */
+    val FrostedDialogLight = Color(0xECF7F7F7)
+    val FrostedDialogDark = Color(0xEC242424)
+}

@@ -35,11 +35,11 @@ class DownloadsLocalScreenWiringTest {
     fun `三段列表底部都吃底栏让位契约`() {
         val lines = codeLines()
         assertEquals(
-            "三段（队列 / 漫画 / 图片）的底部留白必须都写成 bottomClearance + space8，" +
+            "三段（队列 / 漫画 / 图片）的底部留白必须都写成 bottom = bottomClearance（真源已含导航 inset + 规范留白），" +
                 "少一段就是那一段的尾巴被底栏压住：" +
                 lines.filter { it.value.contains("bottom = bottomClearance") }.map { it.index + 1 to it.value.trim() },
             3,
-            lines.count { it.value.contains("bottom = bottomClearance + VeneraTokens.spacing.space8") },
+            lines.count { it.value.contains("bottom = bottomClearance,") },
         )
         assertEquals(
             "三个调用点都要把 LocalBottomBarClearance.current 递给 pane（真源在 provider 处，页面不许自算档位）",

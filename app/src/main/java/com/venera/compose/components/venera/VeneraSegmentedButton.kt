@@ -12,6 +12,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,12 +31,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.venera.compose.components.isWideScreen
+import com.venera.compose.ui.tokens.LocalVeneraDarkTheme
+import com.venera.compose.ui.tokens.VeneraGlassColors
+import com.venera.compose.ui.tokens.VeneraGlassRole
 import com.venera.compose.ui.tokens.VeneraTokens
+import com.venera.compose.ui.tokens.veneraGlassEnabled
 import top.yukonga.miuix.kmp.basic.Text
 
 /**
@@ -78,19 +84,36 @@ fun VeneraSegmentedButton(
     badges: List<String?> = emptyList(),
 ) {
     val tokens = VeneraTokens
+    val isDark = LocalVeneraDarkTheme.current
     val wide = isWideScreen(LocalWindowWidthDp)
     val barHeight = if (wide) tokens.spacing.segmentedHeightWide else tokens.spacing.segmentedHeight
     val labelSize = if (wide) tokens.type.itemTitle else tokens.type.body
     val shape = RoundedCornerShape(percent = 50)
+    val contourColor = if (isDark) VeneraGlassColors.ContourDark else VeneraGlassColors.ContourLight
+    val useGlassTrack = backdrop == SegmentedBackdrop.Glass && veneraGlassEnabled()
 
+    // 规范 6.1 第 13 项：全胶囊玻璃分段轨道 + 1dp 轮廓描边 + 实心主题色选中药丸
     Row(
-        modifier = modifier.height(barHeight),
-        horizontalArrangement = Arrangement.spacedBy(tokens.spacing.segmentedGap),
+        modifier = modifier
+            .height(barHeight)
+            .clip(shape)
+            .then(
+                if (useGlassTrack) {
+                    Modifier.veneraGlass(VeneraGlassRole.SEGMENTED, shape)
+                } else {
+                    Modifier.background(
+                        if (backdrop == SegmentedBackdrop.Opaque) tokens.color.surfaceVariant
+                        else tokens.color.surfaceContainerHigh,
+                    )
+                },
+            )
+            .border(tokens.spacing.hairline, contourColor, shape)
+            .padding(tokens.spacing.space2),
+        horizontalArrangement = Arrangement.spacedBy(tokens.spacing.space2),
     ) {
         options.forEachIndexed { index, label ->
             val selected = index == selectedIndex
             val badge = badges.getOrNull(index)
-            // 缩放只影响绘制，不动布局：几颗的宽度不会因为哪颗在缩而互相推挤。
             val scale by animateFloatAsState(
                 targetValue = if (selected) 1f else 0.96f,
                 animationSpec = spring(
@@ -100,11 +123,7 @@ fun VeneraSegmentedButton(
                 label = "segmentedCellScale",
             )
             val seat by animateColorAsState(
-                targetValue = when {
-                    selected -> tokens.color.primary
-                    backdrop == SegmentedBackdrop.Opaque -> tokens.color.surfaceVariant
-                    else -> tokens.color.surfaceVariant.copy(alpha = tokens.current.selectedSurfaceAlpha)
-                },
+                targetValue = if (selected) tokens.color.primary else Color.Transparent,
                 animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
                 label = "segmentedCellSeat",
             )
@@ -156,7 +175,7 @@ fun VeneraSegmentedButton(
                                     .clip(CircleShape)
                                     .background(
                                         if (selected) tokens.color.onPrimary
-                                        else tokens.color.primary.copy(alpha = 0.16f)
+                                        else tokens.color.primary.copy(alpha = tokens.current.badgeAlpha)
                                     ),
                                 contentAlignment = Alignment.Center,
                             ) {

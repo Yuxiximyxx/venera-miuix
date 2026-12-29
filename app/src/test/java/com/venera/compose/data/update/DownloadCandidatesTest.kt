@@ -16,27 +16,17 @@ import org.junit.Test
 class DownloadCandidatesTest {
 
     private val official =
-        "https://github.com/w13630039663-bit/venera-miuix/releases/download/v2.0.3-miuix/venera-miuix-2.0.3.apk"
+        "https://github.com/Yuxiximyxx/venera-miuix/releases/download/v2.1.6-miuix/venera-miuix-2.1.6.apk"
     private val sha = "b".repeat(64)
 
     @Test
-    fun `拿到哈希时官方永远排第一`() {
-        val candidates = downloadCandidates(official, sha)
-        assertEquals(official, candidates.first())
-        assertEquals(1 + UPDATE_MIRROR_PREFIXES.size, candidates.size)
+    fun `规范第8节只直连自有仓库GitHubReleases不走公共镜像`() {
+        assertEquals(emptyList<String>(), UPDATE_MIRROR_PREFIXES)
+        assertEquals(listOf(official), downloadCandidates(official, sha))
     }
 
     @Test
-    fun `镜像条目是前缀拼官方整链而不是改写域名`() {
-        downloadCandidates(official, sha).drop(1).forEach { candidate ->
-            val prefix = UPDATE_MIRROR_PREFIXES.first { candidate.startsWith(it) }
-            assertEquals(prefix + official, candidate)
-            assertTrue("镜像顺序必须与表一致", candidate.length > prefix.length)
-        }
-    }
-
-    @Test
-    fun `没有哈希就只剩官方一条`() {
+    fun `没有哈希也保持官方直链唯一`() {
         assertEquals(listOf(official), downloadCandidates(official, null))
         assertEquals(listOf(official), downloadCandidates(official, ""))
         assertEquals(listOf(official), downloadCandidates(official, "   "))
@@ -44,23 +34,13 @@ class DownloadCandidatesTest {
 
     @Test
     fun `非 github 的直链不许被拼成任意代理`() {
-        // 镜像的语义是"帮我取 github 上那个文件"。喂它一条别的域名，它就成了任意转发器，
-        // 而那已经不是本功能授权它做的事。
         assertEquals(
             listOf("https://example.com/a.apk"),
             downloadCandidates("https://example.com/a.apk", sha),
         )
         assertEquals(
             listOf("http://github.com/a.apk"),
-            downloadCandidates("http://github.com/a.apk", sha),   // 明文一律不加前缀
+            downloadCandidates("http://github.com/a.apk", sha),
         )
-    }
-
-    @Test
-    fun `内置表里没有那条实测连不上的前缀`() {
-        // mirror.ghproxy.com 本机 HEAD 读数 http=000（方案文档 §0.5），不该占一个必然失败的位次。
-        assertTrue(UPDATE_MIRROR_PREFIXES.none { "mirror.ghproxy" in it })
-        assertEquals(UPDATE_MIRROR_PREFIXES, UPDATE_MIRROR_PREFIXES.distinct())
-        assertTrue(UPDATE_MIRROR_PREFIXES.all { it.startsWith("https://") && it.endsWith("/") })
     }
 }

@@ -21,26 +21,13 @@ package com.venera.compose.data.update
  * 这张表会过期 —— 过期了不改它，就让 [ApkDownloader] 的"每个候选都试过且都失败"那句读数
  * 把域名报出来，下一轮照着读数换。
  */
-internal val UPDATE_MIRROR_PREFIXES = listOf(
-    "https://gh-proxy.com/",
-    "https://ghfast.top/",
-    "https://ghproxy.net/",
-)
+/**
+ * 规范第 8 节：检查更新与安装包下载只直连自有仓库 GitHub Releases，不走公共镜像竞速。
+ */
+internal val UPDATE_MIRROR_PREFIXES: List<String> = emptyList()
 
 /**
- * 官方在第一位，后面才是镜像。
- *
- * **硬规则（方案文档 §1.2）：拿不到可信 sha256 时，候选表塌成只剩官方。**
- * 没有哈希就没有校验，没有校验就不该把 14 MB 可执行包的来源交给别人的域名 ——
- * 这里宁可"下不动、报得清楚"，也不"下得动但可能装进去一个别人的包"。
- *
- * 另一条收紧：只有 `https://github.com/` 上的 release 直链才配加镜像前缀。
- * 镜像转发的语义就是"帮我取 github 上那个文件"，喂它一条别的 URL 等于把它变成任意代理。
+ * 候选下载列表：恒为官方 Releases 直链，不拼接公共镜像前缀。
  */
-internal fun downloadCandidates(officialUrl: String, sha256: String?): List<String> {
-    val official = listOf(officialUrl)
-    // 空串与空白也算"没有哈希"：调用侧一旦把缺字段折成 ""，判式就该同样退掉，
-    // 不能让它比 null 更宽松 —— 那正好是"字段缺失却照常走镜像"的那条路。
-    val mirrorable = !sha256.isNullOrBlank() && officialUrl.startsWith("https://github.com/")
-    return if (mirrorable) official + UPDATE_MIRROR_PREFIXES.map { it + officialUrl } else official
-}
+internal fun downloadCandidates(officialUrl: String, @Suppress("UNUSED_PARAMETER") sha256: String?): List<String> =
+    listOf(officialUrl)

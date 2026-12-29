@@ -19,12 +19,15 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.systemBars
@@ -85,6 +88,14 @@ import com.venera.compose.openPixivAccountPage
 import com.venera.compose.PixivAccountSectionEntry
 import com.venera.compose.components.MiuixDecelerateEasing
 import com.venera.compose.components.VeneraDockedNavBar
+import com.venera.compose.components.venera.LocalVeneraModalHost
+import com.venera.compose.components.venera.VeneraGlassToastHost
+import com.venera.compose.components.venera.VeneraModalHostOverlay
+import com.venera.compose.components.venera.VeneraModalHostState
+import com.venera.compose.components.venera.VeneraOverlayState
+import com.venera.compose.components.venera.blurBackdropSource
+import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop as rememberMiuixLayerBackdrop
 import com.venera.compose.gallery.data.GalleryPorts
 import com.venera.compose.gallery.ui.GalleryBookmarksHubScreen
 import com.venera.compose.gallery.ui.GalleryChromeAutoHide
@@ -598,7 +609,7 @@ private fun NavHostController.gotoExploreSegment() {
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun VeneraComposeApp() {
     val navController = rememberNavController()
@@ -772,11 +783,22 @@ fun VeneraComposeApp() {
     }
     val plainBottomClearance = navBarBottom + VeneraSpacing.bottomPlainClearance
     val plainOverlayBottomOffset = navBarBottom + VeneraSpacing.space8
+    val modalHost = remember { VeneraModalHostState() }
+    val overlayBackdrop = if (isRuntimeShaderSupported()) {
+        rememberMiuixLayerBackdrop { drawContent() }
+    } else {
+        null
+    }
+    BackHandler(enabled = modalHost.hasEntries) {
+        modalHost.dismissTop()
+    }
     CompositionLocalProvider(
         LocalBottomBarClearance provides tabBottomClearance,
         LocalBottomOverlayOffset provides tabOverlayBottomOffset,
+        LocalVeneraModalHost provides modalHost,
     ) {
     Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize().blurBackdropSource(overlayBackdrop)) {
         VeneraAmbientBackground {
         val layoutDirection = LocalLayoutDirection.current
         // shared axis X 的 30dp 要换成 px，由库的 rememberSlideDistance 负责 density 取整。
@@ -1382,21 +1404,16 @@ fun VeneraComposeApp() {
             }
         } // ← SharedTransitionLayout
         } // ← VeneraSideBar（侧栏只包内容层；Compact 档内部直通）
-        // 玻璃底栏作为覆盖层叠在内容之上，位于录制层之外（Pixez 结构）。
-        // 录制只覆盖页面内容，因此玻璃采样不会递归包含自身。
-        // 用 Box 承担底部对齐：VeneraAmbientBackground 的 content 是普通 lambda，
-        // 不是 BoxScope，直接 .align() 不会生效（底栏会跑到左上角）。
-        //
-        // 状态住在 `GalleryChromeAutoHide`（页内滚动写、壳层读，形状见那个对象）。
-        // ⚠️ 这里**必须**再判一次"当前是不是画廊"：
-        //  `hidden` 是页内写进跨层对象的快照值，而底栏是**壳层共享**的 ——
-        //  在画廊收了栏、切到首页，若这里无条件跟着隐，用户会发现底栏在别的页面也永久消失了，
-        //  而那时画廊那一屏早已不在组合里、没有任何人会去复位它。
-        // 判据用 `currentTab == GALLERY`（`GalleryDailyRoute` 也算 GALLERY，见那两处映射）：
-        // 二级页是画廊往下走的一层，底栏行为与画廊一致。
-        val chromeHiddenHere = GalleryChromeAutoHide.hidden &&
+        } // ← VeneraAmbientBackground
+        } // ← overlayBackdrop 内容采样边界（严守 6.2 红线：底栏/弹窗/Toast 均在录制层之外）
+        // 规范 6.1 / 6.4 / 6.10：画廊上滑收起、输入法弹起或弹窗在场时底栏一律隐藏；
+        // 弹窗或键盘在场时直接卸载底栏节点，既杜绝透明层误拦截点击，也保证 GPU 同屏玻璃不超过两层。
+        val imeVisible = WindowInsets.isImeVisible
+        val modalVisible = VeneraOverlayState.hasActiveModal
+        val activeTab = if (!useSideBar && !modalVisible && !imeVisible) currentTab else null
+        val chromeHiddenHere = (GalleryChromeAutoHide.hidden &&
             GalleryChromeAutoHide.bottomEnabled &&
-            currentTab == VeneraNavTab.GALLERY
+            currentTab == VeneraNavTab.GALLERY)
         val bottomBarOffset by animateDpAsState(
             targetValue = if (chromeHiddenHere) BOTTOM_BAR_HIDE_DISTANCE else 0.dp,
             animationSpec = tween(BOTTOM_BAR_HIDE_DURATION_MS),
@@ -1407,10 +1424,6 @@ fun VeneraComposeApp() {
                 .fillMaxSize()
                 // PixelCopy 读的是**已合成**的窗口表面，压在这块之上的自有 chrome 会被一起截进
                 // 飞行体。所以截之前把整条覆盖层收掉，截完立刻恢复。
-                // ⚠️ 只走 alpha，不走 `if` 摘掉、也不改 offset：那两种都会让内容重排、卡片挪位，
-                // 而起点矩形是点击那一刻量的 —— 挪了就对不上屏上那一块，与「起点终点要同构」同族。
-                // 这一层是 fillMaxSize 的容器，所以**只在这里收**，"我占哪一块"登记在各条栏自己身上
-                // （登记到这里会把整屏报成底栏，等于每次点卡都闪一下）。
                 .graphicsLayer {
                     alpha = if (ChromeCaptureSuppress.suppressed) 0f else 1f
                 },
@@ -1423,10 +1436,10 @@ fun VeneraComposeApp() {
             //
             // ⚠️ 底栏消失是 bottomBarClearanceFor 归 0 的**前提**（见 WideScreenPolicy.kt
             // 那个函数的 KDoc）—— 两者必须同一批落地，回退侧栏时必须同时回退那两档。
-            if (currentTab != null && !useSideBar && isDockedBar) {
+            if (activeTab != null && isDockedBar) {
                 // ── 新增档位：贴边式画框底栏（Docked Frame Bottom Bar，固定实底，完全承载不透明背景与避让）──
                 VeneraDockedNavBar(
-                    currentTab = currentTab,
+                    currentTab = activeTab,
                     onTabSelected = { tab ->
                         haptic()
                         navController.gotoTab(tab)
@@ -1437,10 +1450,10 @@ fun VeneraComposeApp() {
                         .offset(y = bottomBarOffset)
                         .reportChromeBand(CHROME_BAND_BOTTOM_BAR),
                 )
-            } else if (currentTab != null && !useSideBar && contentLayerBackdrop != null) {
+            } else if (activeTab != null && contentLayerBackdrop != null) {
                 val isDark = LocalVeneraDarkTheme.current
                 VeneraLiquidGlassNavBar(
-                    selectedTabIndex = { VeneraNavTab.entries.indexOf(currentTab) },
+                    selectedTabIndex = { VeneraNavTab.entries.indexOf(activeTab) },
                     onTabSelected = { index ->
                         haptic()
                         navController.gotoTab(VeneraNavTab.entries[index])
@@ -1450,26 +1463,15 @@ fun VeneraComposeApp() {
                     isLightTheme = !isDark,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        // 底栏自己负责它与系统 inset 的关系（navigationBars inset 由它消费）：
+                        // 规范第 3 节：悬浮底栏距底 16dp + 系统导航 inset，水平居中由 VeneraLiquidGlassNavBar 控宽
                         .navigationBarsPadding()
-                        .padding(
-                            bottom = VeneraSpacing.bottomBarBottomGap,
-                            start = VeneraSpacing.space8,
-                            end = VeneraSpacing.space8,
-                        )
-                        .fillMaxWidth()
-                        // 下滑收起：整条往下滑出屏幕（含它自己的底部间距）。
-                        // 与顶栏那一处同一口径：只偏移绘制，不改页面内的补偿常量 ——
-                        // 内容底部留白在收起期间仍是 `bottomBarClearance`（滑出后那一段本来就在
-                        // 屏幕之外，若跟着收会让最后一行在收起瞬间被重排一下）。
+                        .padding(bottom = VeneraSpacing.bottomBarBottomGap)
                         .offset(y = bottomBarOffset)
-                        // 登记自己占的那一块：offset 算进窗口坐标，所以滑出屏幕时报的是屏外，
-                        // 不会让"其实没压住任何卡"的那一次也去收 chrome。
                         .reportChromeBand(CHROME_BAND_BOTTOM_BAR),
                 ) {
                     VeneraLiquidNavTabs(
                         tabs = VeneraNavTab.entries,
-                        currentTab = currentTab,
+                        currentTab = activeTab,
                         isDark = isDark,
                         onTabSelected = { tab ->
                             haptic()
@@ -1477,7 +1479,7 @@ fun VeneraComposeApp() {
                         },
                     )
                 }
-            } else if (currentTab != null && !useSideBar) {
+            } else if (activeTab != null) {
                 // Fallback：普通悬浮底栏，作为**同样的 overlay** 承载。
                 //
                 // 关键：它与 Liquid Glass 共用完全相同的几何修饰符链
@@ -1486,7 +1488,7 @@ fun VeneraComposeApp() {
                 // 「Liquid 正确、Floating 多留一块空白」的情况。
                 // 差异仅在于视觉实现（纯色胶囊 vs 玻璃折射），几何零差异。
                 VeneraFloatingNavBar(
-                    currentTab = currentTab,
+                    currentTab = activeTab,
                     onTabSelected = { tab ->
                         haptic()
                         navController.gotoTab(tab)
@@ -1503,7 +1505,12 @@ fun VeneraComposeApp() {
                 )
             }
         }
-        }
+        // 宿主窗口内真液态玻璃弹窗层 & 悬浮玻璃胶囊 Toast 层（均位于内容采样层之外，严守 6.2 红线）
+        VeneraModalHostOverlay(
+            hostState = modalHost,
+            backdrop = overlayBackdrop,
+        )
+        VeneraGlassToastHost(backdrop = overlayBackdrop)
     }
     }
 }

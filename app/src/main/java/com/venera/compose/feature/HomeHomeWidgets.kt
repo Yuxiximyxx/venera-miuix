@@ -1,6 +1,7 @@
 package com.venera.compose.feature
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,10 +51,15 @@ import com.venera.compose.components.ComicSharedTransition
 import com.venera.compose.components.coverSharedElement
 import com.venera.compose.components.venera.VeneraCover
 import com.venera.compose.components.venera.VeneraShimmer
+import com.venera.compose.components.venera.veneraGlass
 import com.venera.compose.data.db.HistoryRecord
 import com.venera.compose.source.model.Comic
+import com.venera.compose.ui.tokens.LocalVeneraDarkTheme
 import com.venera.compose.ui.tokens.StatusColors
+import com.venera.compose.ui.tokens.VeneraGlassColors
+import com.venera.compose.ui.tokens.VeneraGlassRole
 import com.venera.compose.ui.tokens.VeneraTokens
+import com.venera.compose.ui.tokens.veneraGlassEnabled
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlinx.coroutines.launch
@@ -209,10 +215,18 @@ internal fun RecommendModeSelector(
     onSelect: (HomeRecommendMode) -> Unit,
 ) {
     val tokens = VeneraTokens
+    val isDark = LocalVeneraDarkTheme.current
+    val pillShape = RoundedCornerShape(percent = 50)
+    val glassOn = veneraGlassEnabled()
+    val contourColor = if (isDark) VeneraGlassColors.ContourDark else VeneraGlassColors.ContourLight
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(percent = 50))
-            .background(tokens.color.surfaceVariant.copy(alpha = tokens.current.selectedSurfaceAlpha))
+            .clip(pillShape)
+            .then(
+                if (glassOn) Modifier.veneraGlass(VeneraGlassRole.SEGMENTED, pillShape)
+                else Modifier.background(tokens.color.surfaceContainerHigh),
+            )
+            .border(tokens.spacing.hairline, contourColor, pillShape)
             .padding(tokens.spacing.space1),
         horizontalArrangement = Arrangement.spacedBy(tokens.spacing.space1),
         verticalAlignment = Alignment.CenterVertically,
@@ -221,7 +235,7 @@ internal fun RecommendModeSelector(
             val active = mode == selected
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(percent = 50))
+                    .clip(pillShape)
                     .background(if (active) tokens.color.primary else Color.Transparent)
                     .clickable { onSelect(mode) }
                     .padding(horizontal = tokens.spacing.space4, vertical = tokens.spacing.space1),
@@ -231,7 +245,7 @@ internal fun RecommendModeSelector(
                     text = mode.label,
                     fontSize = tokens.type.caption,
                     fontWeight = if (active) tokens.type.weightSemibold else tokens.type.weightMedium,
-                    color = if (active) tokens.color.onPrimary else tokens.color.textSecondary,
+                    color = if (active) tokens.color.onPrimary else tokens.color.textPrimary,
                 )
             }
         }
@@ -628,14 +642,14 @@ enum class HomeRecommendMode(val key: String, val label: String) {
 }
 
 /**
- * 首页段标（对齐设计稿 track 规范）：
- * 彩色垂直小条 + 中文标题 + 极小大写英文 + 弹性占位 + 右侧扩展区域。
+ * 首页分组标题（规范 4.1 / 7.2：主色竖条 3dp×15dp + 14sp Medium 前景色，无英文眉题）。
+ * [enTag] 参数保留以兼容调用签名，规范要求不渲染英文眉题。
  */
 @Composable
 internal fun HomeTrackHeader(
     title: String,
-    enTag: String,
-    accentColor: Color,
+    @Suppress("UNUSED_PARAMETER") enTag: String = "",
+    @Suppress("UNUSED_PARAMETER") accentColor: Color = VeneraTokens.color.primary,
     modifier: Modifier = Modifier,
     trailing: @Composable (() -> Unit)? = null,
 ) {
@@ -648,29 +662,18 @@ internal fun HomeTrackHeader(
     ) {
         Box(
             modifier = Modifier
-                .width(3.5.dp)
-                .height(13.5.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(accentColor)
+                .width(tokens.spacing.sectionAccentWidth)
+                .height(tokens.spacing.sectionAccentHeight)
+                .clip(RoundedCornerShape(percent = 50))
+                .background(tokens.color.primary),
         )
-        Spacer(Modifier.width(tokens.spacing.space3))
+        Spacer(Modifier.width(tokens.spacing.space4))
         Text(
             text = title,
-            fontSize = 15.sp,
-            fontWeight = tokens.type.weightBold,
+            fontSize = tokens.type.sectionTitle,
+            fontWeight = tokens.type.weightMedium,
             color = tokens.color.textPrimary,
         )
-        if (enTag.isNotBlank()) {
-            Spacer(Modifier.width(tokens.spacing.space2))
-            Text(
-                text = enTag,
-                fontSize = 8.5.sp,
-                fontWeight = tokens.type.weightBold,
-                letterSpacing = tokens.type.letterSpacingWide,
-                color = tokens.color.textTertiary.copy(alpha = 0.6f),
-                modifier = Modifier.padding(top = 1.dp)
-            )
-        }
         Spacer(Modifier.weight(1f))
         trailing?.invoke()
     }

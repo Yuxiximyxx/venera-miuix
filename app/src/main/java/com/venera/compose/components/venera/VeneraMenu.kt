@@ -1,7 +1,9 @@
 package com.venera.compose.components.venera
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -14,7 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
+import com.venera.compose.ui.tokens.LocalVeneraDarkTheme
+import com.venera.compose.ui.tokens.VeneraGlassColors
 import com.venera.compose.ui.tokens.VeneraTokens
+import com.venera.compose.ui.tokens.veneraGlassEnabled
 import top.yukonga.miuix.kmp.basic.Text
 
 /**
@@ -40,13 +45,23 @@ fun VeneraDropdownMenu(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val tokens = VeneraTokens
+    val isDark = LocalVeneraDarkTheme.current
+    // DropdownMenu 运行于独立 Popup 窗口，跨窗口 backdrop 采样物理不可达（规范 6.2）：
+    // 使用非采样磨砂表面 + 高光轮廓描边 + 16dp 连续圆角 + 最大宽 280dp（规范 7.3），不冒充液态玻璃。
+    val containerColor = if (veneraGlassEnabled()) {
+        if (isDark) VeneraGlassColors.FrostedDialogDark else VeneraGlassColors.FrostedDialogLight
+    } else {
+        tokens.color.surfaceContainerHigh
+    }
+    val borderColor = if (isDark) VeneraGlassColors.ContourDark else VeneraGlassColors.ContourLight
     Md3DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier,
+        modifier = modifier.widthIn(max = tokens.spacing.popupMenuMaxWidth),
         offset = offset,
-        shape = RoundedCornerShape(tokens.shape.medium),
-        containerColor = tokens.color.surfaceContainerHigh,
+        shape = RoundedCornerShape(tokens.shape.card),
+        containerColor = containerColor,
+        border = BorderStroke(tokens.spacing.hairline, borderColor),
         content = content,
     )
 }
