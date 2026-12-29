@@ -53,14 +53,10 @@ import androidx.compose.material3.lightColorScheme as materialLightColorScheme
 fun VeneraTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val prefs = BusinessPorts.of(context).appearancePrefs
-    val mode by prefs.themeMode.collectAsState()
     val appearance by prefs.appearanceStyle.collectAsState()
     val material by prefs.surfaceMaterial.collectAsState()
-    val isDark = when (mode) {
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-    }
+    // 规范 4.1：深浅色恒跟随系统，忽略历史落盘的 themeMode（旧键保留不动以免契约测试受影响）。
+    val isDark = isSystemInDarkTheme()
     val nativeMiuix = if (isDark) darkColorScheme() else lightColorScheme()
     val colorSource by prefs.themeColorSource.collectAsState()
     val seedArgb by prefs.themeSeedColor.collectAsState()

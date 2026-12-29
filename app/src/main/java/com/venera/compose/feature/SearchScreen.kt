@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -15,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -42,6 +44,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -83,15 +86,22 @@ import com.venera.compose.components.venera.VeneraTagChip
 import com.venera.compose.components.SearchDiscoverSegment
 import com.venera.compose.components.SearchDiscoverSegmentBar
 import com.venera.compose.components.venera.VeneraTopAppBar
+import com.venera.compose.components.venera.VeneraOverlayState
 import com.venera.compose.components.venera.blurBackdropSource
 import com.venera.compose.components.venera.rememberTopBarBackdrop
 import com.venera.compose.components.venera.rememberVeneraTopAppBarBehavior
+import com.venera.compose.components.venera.veneraGlass
 import com.venera.compose.security.guard.ContentGuardManager
 import com.venera.compose.source.model.Comic
 import com.venera.compose.source.model.SearchOptionGroup
 import com.venera.compose.ui.tokens.LocalBottomBarClearance
+import com.venera.compose.ui.tokens.LocalBottomOverlayOffset
+import com.venera.compose.ui.tokens.LocalVeneraDarkTheme
+import com.venera.compose.ui.tokens.VeneraGlassColors
+import com.venera.compose.ui.tokens.VeneraGlassRole
 import com.venera.compose.ui.tokens.VeneraSpacing
 import com.venera.compose.ui.tokens.VeneraTokens
+import com.venera.compose.ui.tokens.veneraGlassEnabled
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
@@ -282,7 +292,7 @@ fun SharedTransitionScope.AndroidSearchScreen(
     val tagLabel = rememberTagDisplayLabel()
 
     // 结果网格列数按列表实测可用宽推（宽屏加列，master 口径），左右内边距要先扣掉
-    val (listWidth, listWidthModifier) = rememberContentWidth(tokens.spacing.rowHorizontal * 2)
+    val (listWidth, listWidthModifier) = rememberContentWidth(tokens.spacing.pageEdgeMargin * 2)
     val resultColumns = comicListColumnCount(displayMode, listWidth)
 
     Box(Modifier.fillMaxSize()) {
@@ -294,24 +304,22 @@ fun SharedTransitionScope.AndroidSearchScreen(
                 .nestedScroll(topBarBehavior.nestedScrollConnection)
                 .blurBackdropSource(topBarBackdrop),
             contentPadding = PaddingValues(
-                start = tokens.spacing.rowHorizontal,
-                end = tokens.spacing.rowHorizontal,
+                start = tokens.spacing.pageEdgeMargin,
+                end = tokens.spacing.pageEdgeMargin,
                 top = baseTopPadding,
-                // 统一契约：主 Tab 避让底栏；下钻子页仅保留自身滚动留白。开关保留，值从真源 Local 取。
-                bottom = if (consumesBottomBarClearance) LocalBottomBarClearance.current else tokens.spacing.space8,
+                // 统一契约：主 Tab 与子页均从真源 LocalBottomBarClearance 取底部留白（已含系统导航 inset）。
+                bottom = LocalBottomBarClearance.current,
             ),
-            verticalArrangement = Arrangement.spacedBy(tokens.spacing.sectionGap),
+            verticalArrangement = Arrangement.spacedBy(tokens.spacing.space6),
         ) {
             if (showSegment && onSwitchToExplore != null) {
-                stickyHeader(key = "segment") {
-                    // 分段条钉在顶栏下（sticky）：滚走后仍可拨回另一段。背景吃同一颗 surface，
-                    // 折叠顶栏的毛玻璃压上来时不会露出内容。
+                item(key = "segment") {
+                    // 规范 6.10：不做吸顶实底条，随列表自然滚过顶部渐进模糊区。
                     SearchDiscoverSegmentBar(
                         current = SearchDiscoverSegment.SEARCH,
                         onSwitch = { seg ->
                             if (seg == SearchDiscoverSegment.EXPLORE) onSwitchToExplore?.invoke()
                         },
-                        modifier = Modifier.background(MaterialTheme.colorScheme.surface),
                     )
                 }
             }
@@ -457,15 +465,11 @@ fun SharedTransitionScope.AndroidSearchScreen(
             item(key = "tail") { Spacer(Modifier.height(tokens.spacing.space2)) }
         }
 
-        // 回到顶部：位置基于契约计算，不手工猜底栏高度。
+        // 回到顶部：位置基于浮层契约计算（底栏上方 12dp）。
         SearchBackToTop(
             visible = showBackToTop,
             modifier = Modifier.align(Alignment.BottomEnd),
-            bottomOffset = if (consumesBottomBarClearance) {
-                LocalBottomBarClearance.current + VeneraSpacing.space9
-            } else {
-                VeneraSpacing.space10
-            },
+            bottomOffset = LocalBottomOverlayOffset.current,
             onClick = { scope.launch { listState.animateScrollToItem(0) } },
         )
 
@@ -493,9 +497,7 @@ fun SharedTransitionScope.AndroidSearchScreen(
                 if (actionAlpha > 0.01f) {
                     VeneraTopBarPill(
                         onClick = { showSearchDialog = true },
-                        modifier = Modifier
-                            .size(tokens.spacing.iconButtonSize)
-                            .graphicsLayer { alpha = actionAlpha },
+                        modifier = Modifier.graphicsLayer { alpha = actionAlpha },
                     ) {
                         Icon(
                             Icons.Outlined.Search,
@@ -1466,7 +1468,7 @@ private fun SearchLoadingIndicator(compact: Boolean = false, label: String? = nu
     }
 }
 
-/** 回到顶部。 */
+/** 回到顶部：规范 6.1 第 5 项，44dp 圆形玻璃悬浮按钮，弹窗在场时同步隐藏。 */
 @Composable
 private fun SearchBackToTop(
     visible: Boolean,
@@ -1475,38 +1477,35 @@ private fun SearchBackToTop(
     onClick: () -> Unit,
 ) {
     val tokens = VeneraTokens
+    val isDark = LocalVeneraDarkTheme.current
+    val glassOn = veneraGlassEnabled()
+    val contourColor = if (isDark) VeneraGlassColors.ContourDark else VeneraGlassColors.ContourLight
     androidx.compose.animation.AnimatedVisibility(
-        visible = visible,
+        visible = visible && !VeneraOverlayState.hasActiveModal,
         modifier = modifier.padding(
-            end = tokens.spacing.space8,
+            end = tokens.spacing.pageEdgeMargin,
             bottom = bottomOffset,
         ),
     ) {
-        Surface(
-            shape = RoundedCornerShape(tokens.shape.large),
-            color = tokens.color.primaryContainer,
-            modifier = Modifier.clickable(onClick = onClick),
+        Box(
+            modifier = Modifier
+                .size(tokens.spacing.scrollToTopFabSize)
+                .shadow(tokens.spacing.floatingShadowElevation / 2, CircleShape)
+                .clip(CircleShape)
+                .then(
+                    if (glassOn) Modifier.veneraGlass(VeneraGlassRole.BUTTON, CircleShape)
+                    else Modifier.background(tokens.color.surfaceContainerHigh),
+                )
+                .border(tokens.spacing.hairline, contourColor, CircleShape)
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
         ) {
-            Row(
-                modifier = Modifier.padding(
-                    horizontal = tokens.spacing.chipHorizontalPadding,
-                    vertical = tokens.spacing.chipVerticalPadding,
-                ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(tokens.spacing.space2),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.ArrowUpward,
-                    contentDescription = "回到顶部",
-                    tint = tokens.color.onPrimaryContainer,
-                    modifier = Modifier.size(tokens.spacing.chipIconSize),
-                )
-                Text(
-                    text = "顶部",
-                    fontSize = tokens.type.caption,
-                    color = tokens.color.onPrimaryContainer,
-                )
-            }
+            Icon(
+                imageVector = Icons.Filled.ArrowUpward,
+                contentDescription = "回到顶部",
+                tint = tokens.color.textPrimary,
+                modifier = Modifier.size(tokens.spacing.badgeIconSize),
+            )
         }
     }
 }

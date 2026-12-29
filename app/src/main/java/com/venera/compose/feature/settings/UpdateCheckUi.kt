@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.venera.compose.components.venera.VeneraDialog
+import com.venera.compose.components.venera.VeneraToastHostController
 import com.venera.compose.data.api.BusinessPorts
 import com.venera.compose.data.update.ApkInstallLauncher
 import com.venera.compose.data.update.AppUpdateChecker
@@ -251,14 +252,24 @@ private fun openUnknownSourcesSettings(context: Context) {
     val ok = runCatching {
         context.startActivity(ApkInstallLauncher.unknownSourcesSettingsIntent(context))
     }.isSuccess
-    if (!ok) Toast.makeText(context, "打不开系统授权页，请在设置里手动允许「安装未知应用」", Toast.LENGTH_LONG).show()
+    if (!ok) {
+        val msg = "打不开系统授权页，请在设置里手动允许「安装未知应用」"
+        if (!VeneraToastHostController.show(msg, longDuration = true)) {
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+        }
+    }
 }
 
 private fun openReleases(context: Context) {
     val ok = runCatching {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ProjectChannel.RELEASES_URL)))
     }.isSuccess
-    if (!ok) Toast.makeText(context, "没有可用的浏览器", Toast.LENGTH_SHORT).show()
+    if (!ok) {
+        val msg = "没有可用的浏览器"
+        if (!VeneraToastHostController.show(msg)) {
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+        }
+    }
 }
 
 /**

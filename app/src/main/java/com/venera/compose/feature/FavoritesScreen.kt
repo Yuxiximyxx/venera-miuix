@@ -15,8 +15,13 @@ import com.venera.compose.gallery.ui.GalleryFavoritesBody
 import com.venera.compose.openGalleryPost
 import com.venera.compose.feature.favoriteimages.toComicItem
 import com.venera.compose.ui.tokens.LocalBottomBarClearance
+import com.venera.compose.ui.tokens.LocalBottomOverlayOffset
+import com.venera.compose.ui.tokens.LocalVeneraDarkTheme
+import com.venera.compose.ui.tokens.VeneraGlassColors
+import com.venera.compose.ui.tokens.VeneraGlassRole
 import com.venera.compose.ui.tokens.VeneraSpacing
 import com.venera.compose.ui.tokens.VeneraTokens
+import com.venera.compose.ui.tokens.veneraGlassEnabled
 
 import com.venera.compose.components.*
 import com.venera.compose.components.selection.MultiSelectBarAction
@@ -36,8 +41,10 @@ import com.venera.compose.components.venera.VeneraFilterPill
 import com.venera.compose.components.venera.VeneraSegmentedButton
 import com.venera.compose.components.venera.VeneraTagChip
 import com.venera.compose.components.venera.VeneraTopAppBar
+import com.venera.compose.components.venera.VeneraOverlayState
 import com.venera.compose.components.venera.rememberVeneraTopAppBarBehavior
 import com.venera.compose.components.venera.rememberTopBarBackdrop
+import com.venera.compose.components.venera.veneraGlass
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurColors
@@ -92,6 +99,7 @@ import androidx.compose.foundation.lazy.items as rowItems
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Sort
@@ -132,6 +140,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -458,48 +467,44 @@ fun SharedTransitionScope.AndroidFavoritesScreen(
             },
         )
 
-        // 右下角「顶置」按钮：下滑一段距离后淡入，点击回到列表顶部。
-        // 底部让位读契约真源（LocalBottomBarClearance）再加额外留白，不手写 magic number。
-        // 直读 VeneraSpacing 那个常量会在侧栏档浮空 —— 那档底栏不渲染、留白应归 0。
-        val favBackToTopBottom = LocalBottomBarClearance.current + VeneraSpacing.space9
+        // 右下角「回顶」玻璃圆钮（规范 6.1 第 5 项：44dp 圆形玻璃按钮，弹窗在场时同步隐藏）。
+        // 底部让位读浮层契约真源（LocalBottomOverlayOffset：底栏上方 12dp）。
+        val favBackToTopBottom = LocalBottomOverlayOffset.current
+        val isDark = LocalVeneraDarkTheme.current
+        val glassOn = veneraGlassEnabled()
+        val contourColor = if (isDark) VeneraGlassColors.ContourDark else VeneraGlassColors.ContourLight
         androidx.compose.animation.AnimatedVisibility(
-            visible = favHasScrolled,
+            visible = favHasScrolled && !VeneraOverlayState.hasActiveModal,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(
-                    end = tokens.spacing.space9,
+                    end = tokens.spacing.pageEdgeMargin,
                     bottom = favBackToTopBottom,
                 ),
             enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(),
             exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(),
         ) {
-            Surface(
-                shape = RoundedCornerShape(tokens.shape.large),
-                color = tokens.color.primaryContainer,
-                modifier = Modifier.clickable {
-                    favScrollToTop?.invoke()
-                },
+            Box(
+                modifier = Modifier
+                    .size(tokens.spacing.scrollToTopFabSize)
+                    .shadow(tokens.spacing.floatingShadowElevation / 2, CircleShape)
+                    .clip(CircleShape)
+                    .then(
+                        if (glassOn) Modifier.veneraGlass(VeneraGlassRole.BUTTON, CircleShape)
+                        else Modifier.background(tokens.color.surfaceContainerHigh),
+                    )
+                    .border(tokens.spacing.hairline, contourColor, CircleShape)
+                    .clickable {
+                        favScrollToTop?.invoke()
+                    },
+                contentAlignment = Alignment.Center,
             ) {
-                Row(
-                    modifier = Modifier.padding(
-                        horizontal = tokens.spacing.chipHorizontalPadding,
-                        vertical = tokens.spacing.chipVerticalPadding,
-                    ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(tokens.spacing.space2),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.ArrowUpward,
-                        contentDescription = "回到顶部",
-                        tint = tokens.color.onPrimaryContainer,
-                        modifier = Modifier.size(tokens.spacing.chipIconSize),
-                    )
-                    Text(
-                        text = "顶部",
-                        fontSize = tokens.type.caption,
-                        color = tokens.color.onPrimaryContainer,
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Filled.ArrowUpward,
+                    contentDescription = "回到顶部",
+                    tint = tokens.color.textPrimary,
+                    modifier = Modifier.size(tokens.spacing.badgeIconSize),
+                )
             }
         }
     }
@@ -766,12 +771,12 @@ private fun FavoritesUpdatesPanel(
         state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = tokens.spacing.rowHorizontal,
-            end = tokens.spacing.rowHorizontal,
+            start = tokens.spacing.pageEdgeMargin,
+            end = tokens.spacing.pageEdgeMargin,
             top = topPadding,
-            bottom = LocalBottomBarClearance.current + VeneraSpacing.space9,
+            bottom = LocalBottomBarClearance.current,
         ),
-        verticalArrangement = Arrangement.spacedBy(tokens.spacing.space4),
+        verticalArrangement = Arrangement.spacedBy(tokens.spacing.space6),
     ) {
         item(key = "follow-summary") {
             FollowSummaryCard(
@@ -1149,21 +1154,21 @@ private fun FavoriteGrid(
         }
     } else vm.comics
 
-    val (gridWidth, gridWidthModifier) = rememberContentWidth(tokens.spacing.space9 * 2)
+    val (gridWidth, gridWidthModifier) = rememberContentWidth(tokens.spacing.pageEdgeMargin * 2)
     // 墙上这一批的**可见**顺序，区间选要用它。整批算一次而不是每张卡各算一遍（那是 O(n²)）。
     val visibleKeys = remember(visibleComics) { visibleComics.map { it.id to it.type } }
     LazyVerticalGrid(
         state = gridState,
         columns = GridCells.Fixed(comicListColumnCount(displayMode.value, gridWidth)),
         contentPadding = PaddingValues(
-            start = tokens.spacing.space9,
-            end = tokens.spacing.space9,
+            start = tokens.spacing.pageEdgeMargin,
+            end = tokens.spacing.pageEdgeMargin,
             top = topPadding,
             bottom = LocalBottomBarClearance.current,
         ),
         // 用户拍板：横向列间距 16dp、纵向行间距 12dp（横 ≈ 纵的 1.5 倍，消除「横散纵挤」）。
         horizontalArrangement = Arrangement.spacedBy(tokens.spacing.space8),
-        verticalArrangement = Arrangement.spacedBy(tokens.spacing.gridGap),
+        verticalArrangement = Arrangement.spacedBy(tokens.spacing.space6),
         modifier = Modifier
             .fillMaxSize()
             .then(gridWidthModifier)

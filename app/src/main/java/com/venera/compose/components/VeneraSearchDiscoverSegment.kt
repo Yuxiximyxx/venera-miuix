@@ -1,9 +1,11 @@
 package com.venera.compose.components
 
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,17 +14,22 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.venera.compose.components.venera.veneraGlass
+import com.venera.compose.ui.tokens.LocalVeneraDarkTheme
+import com.venera.compose.ui.tokens.VeneraGlassColors
+import com.venera.compose.ui.tokens.VeneraGlassRole
+import com.venera.compose.ui.tokens.VeneraTokens
+import com.venera.compose.ui.tokens.veneraGlassEnabled
+import top.yukonga.miuix.kmp.basic.Text
 
 enum class SearchDiscoverSegment(val label: String) {
     SEARCH("搜索"),
@@ -30,13 +37,8 @@ enum class SearchDiscoverSegment(val label: String) {
 }
 
 /**
- * 「搜索 / 探索」分段胶囊（两屏共用；视觉与交互稿一致：滑块随选中段平移）。
- *
- * 为什么放 components：搜索屏与探索屏**两颗都要画同一枚**（各自目的地里一枚，
- * 指向自己那段的按钮置灰为当前），分属 feature 与 feature.explore 两个包 ——
- * 谁拥有都不对，共享层才是它的家（`WideScreenPolicy` 那条"唯一口径"的同一理由）。
- *
- * 曲线与引导共享元素同族（M-B 0.2,0,0,1），全应用一套动效语言。
+ * 「搜索 / 探索」玻璃分段胶囊（规范 6.1 第 13 项）：
+ * 全胶囊轨道套液态玻璃 + 1dp 轮廓描边（关玻璃时回退实色表面），选中项以实色主色胶囊弹簧滑移。
  */
 @Composable
 fun SearchDiscoverSegmentBar(
@@ -44,19 +46,31 @@ fun SearchDiscoverSegmentBar(
     onSwitch: (SearchDiscoverSegment) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scheme = MaterialTheme.colorScheme
+    val tokens = VeneraTokens
+    val isDark = LocalVeneraDarkTheme.current
+    val pillShape = RoundedCornerShape(percent = 50)
+    val glassOn = veneraGlassEnabled()
+    val contourColor = if (isDark) VeneraGlassColors.ContourDark else VeneraGlassColors.ContourLight
+
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
-            .height(42.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(scheme.surfaceContainerHighest)
-            .padding(3.dp),
+            .height(tokens.spacing.glassSegmentHeight)
+            .clip(pillShape)
+            .then(
+                if (glassOn) Modifier.veneraGlass(VeneraGlassRole.SEGMENTED, pillShape)
+                else Modifier.background(tokens.color.surfaceContainerHigh),
+            )
+            .border(tokens.spacing.hairline, contourColor, pillShape)
+            .padding(tokens.spacing.space2),
     ) {
         val half = maxWidth / 2
         val slide by animateDpAsState(
             targetValue = if (current == SearchDiscoverSegment.EXPLORE) half else 0.dp,
-            animationSpec = tween(260, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)),
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMediumLow,
+            ),
             label = "discoverSegmentSlide",
         )
         Box(
@@ -64,23 +78,31 @@ fun SearchDiscoverSegmentBar(
                 .width(half)
                 .fillMaxHeight()
                 .offset(x = slide)
-                .clip(RoundedCornerShape(9.dp))
-                .background(scheme.surface),
+                .clip(pillShape)
+                .background(tokens.color.primary),
         )
         Row(Modifier.fillMaxWidth().fillMaxHeight()) {
             SearchDiscoverSegment.entries.forEach { seg ->
                 val selected = seg == current
+                val labelColor by animateColorAsState(
+                    targetValue = if (selected) tokens.color.onPrimary else tokens.color.textPrimary,
+                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    label = "discoverSegmentLabel",
+                )
                 Box(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                        .clip(pillShape)
                         .clickable { onSwitch(seg) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        seg.label,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
+                        text = seg.label,
+                        fontSize = tokens.type.body,
+                        fontWeight = if (selected) tokens.type.weightSemibold else tokens.type.weightMedium,
+                        color = labelColor,
+                        maxLines = 1,
                     )
                 }
             }

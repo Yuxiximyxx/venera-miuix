@@ -90,8 +90,9 @@ private fun glassBlurModifier(backdrop: Backdrop?, surfaceColor: Color): Modifie
         Modifier.progressiveTextureBlur(
             backdrop = backdrop,
             shape = RectangleShape,
+            // 规范 6.6：与 VeneraTopAppBar 同一份 24dp 量级渐进模糊配方
             gradient = ProgressiveBlur.Top.copy(curve = 2.2f),
-            blurRadius = 10f,
+            blurRadius = 24f,
             colors = BlurDefaults.blurColors(
                 blendColors = listOf(
                     // 与 `VeneraTopAppBar` 同步：轻补底只保文字对比，玻璃色交给采样层氛围光。

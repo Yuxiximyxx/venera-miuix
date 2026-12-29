@@ -79,10 +79,10 @@ class DesktopComicReaderPreferences internal constructor(private val store: KeyV
 private const val READING_MODE_KEY = "pref_reading_mode"
 
 /**
- * 对岸那句默认值（`VeneraPreferences.kt:72` 的 `getString(KEY_DEFAULT_READING_MODE, "HORIZONTAL_LTR")`
- * —— 手册行 164 那批按用户点名「播放器设置成默认美漫，左至右」改判过，桌面跟着同轨）。
+ * 对岸那句默认值（`VeneraPreferences.kt` 的 `getString(KEY_DEFAULT_READING_MODE, "VERTICAL_CONTINUOUS")`
+ * —— 按标准规范改判条漫·连续默认，桌面跟着同轨）。
  *
  * ⚠️ 这一枚**从那张表取**而不是在这里写死串：档位的键与名字只有 `DesktopReaderMode` 一个出处
  * （同批尺子的 ③ 会咬写死的档位串），而"桌面默认与对岸同一档"由 ② 现取对岸那串、两边各归一再比。
  */
-private val READING_MODE_FALLBACK = DesktopReaderMode.HORIZONTAL_LTR.key
+private val READING_MODE_FALLBACK = DesktopReaderMode.VERTICAL_CONTINUOUS.key

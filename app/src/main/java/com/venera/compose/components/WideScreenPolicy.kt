@@ -101,7 +101,7 @@ fun bottomBarClearanceFor(
     dockedSelected: Boolean = false,
 ): Dp = when {
     sideBarActive -> 0.dp
-    dockedSelected -> 54.dp
+    dockedSelected -> VeneraSpacing.dockedBottomBarClearance
     else -> VeneraSpacing.bottomBarClearance
 }
 

@@ -48,9 +48,9 @@ class AppDefaultPreferenceValuesTest {
     }
 
     @Test
-    fun `默认界面风格是 MD3`() {
-        assertTrue(lineWith("KEY_APPEARANCE_STYLE").contains("AppearanceStyle.MD3"))
-        assertFalse("默认档被改回 Miuix 了", lineWith("KEY_APPEARANCE_STYLE").contains("AppearanceStyle.MIUIX"))
+    fun `默认界面风格是 MIUIX`() {
+        assertTrue(lineWith("KEY_APPEARANCE_STYLE").contains("AppearanceStyle.MIUIX"))
+        assertFalse("默认档不许设回 MD3", lineWith("KEY_APPEARANCE_STYLE").contains("AppearanceStyle.MD3"))
     }
 
     @Test
@@ -112,20 +112,20 @@ class AppDefaultPreferenceValuesTest {
     }
 
     @Test
-    fun `默认阅读模式是美漫左至右且两处兜底同值`() {
+    fun `默认阅读模式是条漫连续且两处兜底同值`() {
         val line = code.first { it.contains("KEY_DEFAULT_READING_MODE") }
-        val occurrences = Regex("\"HORIZONTAL_LTR\"").findAll(line).count()
+        val occurrences = Regex("\"VERTICAL_CONTINUOUS\"").findAll(line).count()
         // getString 的默认值与 `?:` 那枚兜底必须是同一串 —— 只改一处就会出现
         // "盘上存过 null 的人拿到旧默认"这种没人报得出的一格。
         assertEquals("默认值与兜底要同串：$line", 2, occurrences)
-        assertFalse("还留着条漫那枚旧默认", line.contains("\"VERTICAL\""))
+        assertFalse("还留着美漫那枚旧默认", line.contains("\"HORIZONTAL_LTR\""))
     }
 
     /** 默认值那枚串必须是枚举自己认得的键，否则 `fromKey` 会静默退到兜底档。 */
     @Test
-    fun `那枚默认串确实是美漫左至右的键`() {
-        assertEquals(ReaderReadingMode.HORIZONTAL_LTR, ReaderReadingMode.fromKey("HORIZONTAL_LTR"))
-        assertEquals("美漫·左至右", ReaderReadingMode.HORIZONTAL_LTR.label)
+    fun `那枚默认串确实是条漫连续的键`() {
+        assertEquals(ReaderReadingMode.VERTICAL_CONTINUOUS, ReaderReadingMode.fromKey("VERTICAL_CONTINUOUS"))
+        assertEquals("条漫·连续", ReaderReadingMode.VERTICAL_CONTINUOUS.label)
     }
 
     /**

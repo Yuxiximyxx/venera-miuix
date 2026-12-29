@@ -9,14 +9,10 @@ import kotlinx.coroutines.withContext
 import okhttp3.Request
 
 /**
- * 本包的发布通道（检查更新与"去下载"都指向它）。
- *
- * 坐标取自本仓库 `master` 分支 `lib/pages/settings/about.dart` 的 `kProjectSlug`，
- * 两边同一仓库。**上游 venera-app/venera 的版本号与本包不通用** ——
- * 拿上游判断更新会把用户导去下载一个装不上、也不是这个界面的安装包。
+ * 本包的发布通道（规范第 8 节：直连自有仓库的 GitHub Releases）。
  */
 object ProjectChannel {
-    const val SLUG = "w13630039663-bit/venera-miuix"
+    const val SLUG = "Yuxiximyxx/venera-miuix"
     const val REPO_URL = "https://github.com/$SLUG"
     const val RELEASES_URL = "$REPO_URL/releases"
     const val LATEST_RELEASE_API = "https://api.github.com/repos/$SLUG/releases/latest"

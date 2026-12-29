@@ -1,5 +1,6 @@
 package com.venera.compose.feature
 
+import android.app.Activity
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,6 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import com.venera.compose.ui.tokens.LocalVeneraDarkTheme
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,9 +50,23 @@ fun CoverViewerScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
+    val isDarkTheme = LocalVeneraDarkTheme.current
     val scope = rememberCoroutineScope()
     val tokens = VeneraTokens
     var appBarVisible by remember { mutableStateOf(true) }
+
+    // 封面全屏页恒为纯黑底，状态栏/导航栏图标自动切浅色，退出时按当前主题恢复。
+    DisposableEffect(isDarkTheme) {
+        val window = (view.context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.isAppearanceLightStatusBars = false
+        controller?.isAppearanceLightNavigationBars = false
+        onDispose {
+            controller?.isAppearanceLightStatusBars = !isDarkTheme
+            controller?.isAppearanceLightNavigationBars = !isDarkTheme
+        }
+    }
     // 取图状态必须上屏：这一屏原先是裸 AsyncImage，取不到就是一片纯黑且什么都不说，
     // 用户只能靠"黑得不对劲"猜它失败了。
     var loading by remember(coverUrl) { mutableStateOf(true) }

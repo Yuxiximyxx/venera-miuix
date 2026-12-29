@@ -1,0 +1,68 @@
+name: Build & Release APK
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK platform 37
+        run: sdkmanager "platforms;android-37" "build-tools;37.0.0" || sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Decode keystore and write key.properties
+        env:
+          KS_B64: ${{ secrets.VENERA_KEYSTORE_BASE64 }}
+          KS_PW: ${{ secrets.VENERA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.VENERA_KEY_ALIAS }}
+          KEY_PW: ${{ secrets.VENERA_KEY_PASSWORD }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/venera.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/venera.jks"
+            echo "storePassword=$KS_PW"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PW"
+          } > key.properties
+
+      - name: Build release APK (arm64)
+        run: ./gradlew assembleRelease --console=plain
+
+      - name: Collect arm64 APK
+        run: |
+          mkdir -p dist
+          APK=$(find app/build/outputs/apk/release -name "*arm64-v8a*release*.apk" | head -1)
+          echo "found: $APK"
+          cp "$APK" dist/venera-miuix-arm64-v8a.apk
+          ls -la dist
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: venera-miuix-arm64
+          path: dist/venera-miuix-arm64-v8a.apk
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: v3.0
+          files: dist/venera-miuix-arm64-v8a.apk
+          generate_release_notes: true

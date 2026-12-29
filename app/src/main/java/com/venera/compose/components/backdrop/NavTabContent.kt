@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// 官方 LiquidBottomTabs 的 content 插槽实现（对应官方 catalog 里每个 tab 的图标 + 标签）。
-//
-// 关键点：官方把同一份 [content] 渲染了三次（外壳层、隐形着色层、指示器层都各自 render 一遍），
-// 所以这里必须是纯函数式、无副作用、无自身状态的 Composable —— 用当前选中态决定图标与颜色。
+// 悬浮液态玻璃底栏的单项内容（规范第 3 节）：
+// 图标 22dp、标签 11sp（overline 令牌）；画在深色调液态药丸之上，
+// 选中态高对比浅字/浅图标（纯白），未选中态主题前景色，对比度 ≥4.5:1。
 package com.venera.compose.components.backdrop
 
 import androidx.compose.animation.animateColorAsState
@@ -13,33 +12,24 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
 import com.venera.compose.components.AnimatedNavIcon
 import com.venera.compose.components.VeneraNavTab
+import com.venera.compose.ui.tokens.VeneraTokens
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/**
- * 单个导航项。图标、颜色与字重共同表达选中态；
- * 按压放大比例读 [LocalLiquidBottomTabScale]（由官方组件在外层提供）。
- */
 @Composable
 fun RowScope.VeneraLiquidNavTab(
     tab: VeneraNavTab,
@@ -48,21 +38,20 @@ fun RowScope.VeneraLiquidNavTab(
     onTabSelected: (VeneraNavTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val tokens = VeneraTokens
     val interaction = remember { MutableInteractionSource() }
+    // 规范第 3 节：药丸为深色调液态玻璃，选中态配高对比浅字/浅图标（纯白）；未选中态用主题前景色保 ≥4.5:1 对比度。
     val contentColor by animateColorAsState(
-        targetValue = if (selected) MiuixTheme.colorScheme.primary
-        else MiuixTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.7f else 0.6f),
+        targetValue = if (selected) Color.White
+        else MiuixTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.78f else 0.72f),
         animationSpec = spring(stiffness = Spring.StiffnessMedium),
-        label = "NavTabColor"
+        label = "NavTabColor",
     )
     val tabScale = LocalLiquidBottomTabScale.current()
 
     Column(
         modifier = modifier
             .weight(1f)
-            // 对齐官方 LiquidBottomTab：撑满 56dp 内容层高度后再整体居中，
-            // 缺了 fillMaxHeight 时 Column 只有内容高度、垂直居中基准不牢，
-            // 图标会相对药丸中心偏上（尤其按下放大时更明显）。
             .fillMaxHeight()
             .selectable(
                 selected = selected,
@@ -76,26 +65,26 @@ fun RowScope.VeneraLiquidNavTab(
                 scaleY = tabScale
             },
         horizontalAlignment = Alignment.CenterHorizontally,
-        // 官方用 spacedBy(2.dp, CenterVertically) 而非 Arrangement.Center + 手写 Spacer：
-        // 排版由 Column 统一负责，图标与标签作为整体垂直居中。
-        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.spacedBy(tokens.spacing.space1, Alignment.CenterVertically),
     ) {
         AnimatedNavIcon(
             tab = tab,
             selected = selected,
             tint = contentColor,
-            baseSize = if (selected) 23.dp else 21.dp,
+            baseSize = tokens.spacing.floatingNavIconSize,
         )
         Text(
             text = tab.title,
-            fontSize = 10.sp,
+            fontSize = tokens.type.overline,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-/** 官方组件的 content 插槽入口：一次性铺出所有 tab。 */
+/** 一次性铺出所有底栏标签。 */
 @Composable
 fun RowScope.VeneraLiquidNavTabs(
     tabs: List<VeneraNavTab>,

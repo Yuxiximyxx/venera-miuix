@@ -42,10 +42,13 @@ internal fun ReaderSettings(prefs: ReaderPreferences, onBack: () -> Unit, onImag
     val brightness by prefs.readerEnhanceBrightness.collectAsState()
     SettingsPage("阅读", onBack, largeTitle = "阅读设置", heroSubtitle = "翻页 · 显示 · 预加载") {
         SettingsGroup("翻页与模式") {
-            SettingsSelect("阅读模式", ReaderReadingMode.fromKey(mode).key,
-                listOf("HORIZONTAL_LTR" to "翻页（从左到右）", "HORIZONTAL_RTL" to "翻页（从右到左）",
-                    "HORIZONTAL_CONTINUOUS" to "连续（从左到右）", "VERTICAL_CONTINUOUS" to "连续（从上到下）",
-                    "DOUBLE_PAGE" to "对开双页"), prefs::setDefaultReadingMode)
+            SettingsSelect(
+                title = "默认阅读模式",
+                value = ReaderReadingMode.fromKey(mode).key,
+                options = ReaderReadingMode.entries.map { it.key to it.label },
+                onSelected = prefs::setDefaultReadingMode,
+                summary = "仅对未单独记过模式的漫画生效。",
+            )
             SettingsToggle("按本记忆模式", comicModeMemory, prefs::setComicModeMemory,
                 summary = "阅读器里换模式只影响那一本。")
             // 翻页特效默认「无（原样）」：守仓库"新能力默认不改动观感"铁律（同图片增强总开关、内容层材质）。

@@ -85,6 +85,7 @@ import com.venera.compose.gallery.domain.GalleryDayGroup
 import com.venera.compose.gallery.domain.GalleryGuard
 import com.venera.compose.gallery.domain.GallerySettingsModel
 import com.venera.compose.ui.tokens.LocalBottomBarClearance
+import com.venera.compose.ui.tokens.LocalBottomOverlayOffset
 import com.venera.compose.ui.tokens.VeneraSpacing
 import com.venera.compose.ui.tokens.VeneraTokens
 import kotlinx.coroutines.delay
@@ -419,7 +420,7 @@ internal fun GalleryHistoryScreen(
                     .padding(
                         start = tokens.spacing.screenHorizontal,
                         end = tokens.spacing.screenHorizontal,
-                        bottom = tokens.spacing.space8 + LocalBottomBarClearance.current,
+                        bottom = LocalBottomOverlayOffset.current,
                     ),
             ) {
                 MultiSelectBarAction(

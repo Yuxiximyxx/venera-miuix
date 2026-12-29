@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -71,7 +72,8 @@ fun AndroidFollowUpdatesScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    .statusBarsPadding()
+                    .padding(horizontal = VeneraSpacing.pageEdgeMargin, vertical = VeneraSpacing.space4),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -153,7 +155,12 @@ fun AndroidFollowUpdatesScreen(
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(comicListColumnCount(displayMode.value, gridWidth)),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 6.dp, bottom = LocalBottomBarClearance.current + VeneraSpacing.space9),
+                        contentPadding = PaddingValues(
+                            start = VeneraSpacing.pageEdgeMargin,
+                            end = VeneraSpacing.pageEdgeMargin,
+                            top = VeneraSpacing.space3,
+                            bottom = LocalBottomBarClearance.current,
+                        ),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier
                             .fillMaxSize()

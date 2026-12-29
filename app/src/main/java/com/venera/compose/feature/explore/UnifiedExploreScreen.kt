@@ -367,7 +367,7 @@ fun UnifiedExploreScreen(
 
         // 列数按列表实测可用宽推（宽屏加列，master 口径），左右内边距要先扣掉
         val (listWidth, listWidthModifier) =
-            rememberContentWidth(VeneraTokens.spacing.rowHorizontal * 2)
+            rememberContentWidth(VeneraTokens.spacing.pageEdgeMargin * 2)
         val columns = comicListColumnCount(displayMode.value, listWidth)
         /*
          * 列表内容预先分行。`chunked` 每跑一次就新建两层 List，不 remember 就是每次重组换引用，
@@ -390,22 +390,22 @@ fun UnifiedExploreScreen(
                 .nestedScroll(topBarBehavior.nestedScrollConnection)
                 .blurBackdropSource(topBarBackdrop),
             contentPadding = PaddingValues(
-                start = VeneraTokens.spacing.rowHorizontal,
-                end = VeneraTokens.spacing.rowHorizontal,
+                start = VeneraTokens.spacing.pageEdgeMargin,
+                end = VeneraTokens.spacing.pageEdgeMargin,
                 top = statusBarTop + VeneraTokens.spacing.topBarFloor,
                 bottom = LocalBottomBarClearance.current,
             ),
-            verticalArrangement = Arrangement.spacedBy(VeneraTokens.spacing.sectionGap)
+            verticalArrangement = Arrangement.spacedBy(VeneraTokens.spacing.space6)
         ) {
             if (onSwitchToSearch != null) {
-                stickyHeader(key = "segment") {
-                    // 拨回「搜索」走上层导航（gotoTab(SEARCH)），存档口径与切主 Tab 一致。
+                item(key = "segment") {
+                    // 拨回「搜索」走上层导航（gotoTab(SEARCH)），存档口径与切主 Tab 一致；
+                    // 规范 6.10：不做吸顶实底条，随列表自然滚过顶部渐进模糊区。
                     SearchDiscoverSegmentBar(
                         current = SearchDiscoverSegment.EXPLORE,
                         onSwitch = { seg ->
                             if (seg == SearchDiscoverSegment.SEARCH) onSwitchToSearch?.invoke()
                         },
-                        modifier = Modifier.background(MaterialTheme.colorScheme.surface),
                     )
                 }
             }

@@ -3,6 +3,7 @@ package com.venera.compose.data.network
 import android.util.Log
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
@@ -11,7 +12,9 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +23,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -81,6 +86,24 @@ class CloudflareBypassActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 全应用边到边沉浸（规范第 1 节）：状态栏与导航条全透明并关闭对比度强制 scrim；
+        // 不引入根包辅助函数以免触碰 LayeringEdgeTest 下层→上层边界基线。
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(
+                AndroidColor.TRANSPARENT,
+                AndroidColor.TRANSPARENT,
+            ),
+            navigationBarStyle = SystemBarStyle.auto(
+                AndroidColor.TRANSPARENT,
+                AndroidColor.TRANSPARENT,
+            ),
+        )
+        @Suppress("DEPRECATION")
+        window.statusBarColor = AndroidColor.TRANSPARENT
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = AndroidColor.TRANSPARENT
+        window.isStatusBarContrastEnforced = false
+        window.isNavigationBarContrastEnforced = false
 
         targetUrl = intent.getStringExtra(EXTRA_URL) ?: ""
         targetHost = intent.getStringExtra(EXTRA_HOST) ?: ""
@@ -115,12 +138,12 @@ class CloudflareBypassActivity : ComponentActivity() {
             modifier = Modifier
                 .fillMaxSize()
                 .background(MiuixTheme.colorScheme.background)
-                .statusBarsPadding()
         ) {
-            // 顶栏提示
+            // 顶栏提示（背景铺满至状态栏之下，内容按 statusBarsPadding 让位）
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .statusBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -160,8 +183,13 @@ class CloudflareBypassActivity : ComponentActivity() {
                 )
             }
 
-            // WebView 交互区
-            Box(modifier = Modifier.weight(1f)) {
+            // WebView 交互区：保留背景铺满导航条之下，内容按导航栏与键盘 insets 让位，不遮挡验证按钮
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .navigationBarsPadding()
+                    .imePadding()
+            ) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { ctx ->

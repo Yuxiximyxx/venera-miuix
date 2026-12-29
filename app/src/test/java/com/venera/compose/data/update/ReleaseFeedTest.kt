@@ -19,7 +19,7 @@ import org.junit.Test
 class ReleaseFeedTest {
 
     private val arm64Url =
-        "https://github.com/w13630039663-bit/venera-miuix/releases/download/v2.0.3-miuix/venera-miuix-2.0.3-arm64-v8a.apk"
+        "https://github.com/Yuxiximyxx/venera-miuix/releases/download/v2.0.3-miuix/venera-miuix-2.0.3-arm64-v8a.apk"
 
     private val realShape = """
     {
@@ -34,7 +34,7 @@ class ReleaseFeedTest {
           "content_type": "application/octet-stream",
           "size": 1934,
           "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
-          "browser_download_url": "https://github.com/w13630039663-bit/venera-miuix/releases/download/v2.0.3-miuix/output-metadata.json"
+          "browser_download_url": "https://github.com/Yuxiximyxx/venera-miuix/releases/download/v2.0.3-miuix/output-metadata.json"
         },
         {
           "name": "venera-miuix-2.0.3-arm64-v8a.apk",
@@ -48,7 +48,7 @@ class ReleaseFeedTest {
           "content_type": "application/vnd.android.package-archive",
           "size": 14480157,
           "digest": "sha256:b20cd4cbf8107d531b84b62f1f800039ffc339690c405fadad770ad1c1fbdab1",
-          "browser_download_url": "https://github.com/w13630039663-bit/venera-miuix/releases/download/v2.0.3-miuix/venera-miuix-2.0.3.apk"
+          "browser_download_url": "https://github.com/Yuxiximyxx/venera-miuix/releases/download/v2.0.3-miuix/venera-miuix-2.0.3.apk"
         }
       ]
     }
@@ -120,9 +120,9 @@ class ReleaseFeedTest {
         val release = parseLatestRelease(
             """
             {"tag_name":"v2.1-miuix","assets":[
-              {"name":"a.apk","content_type":"application/vnd.android.package-archive","digest":"sha256:${"a".repeat(64)}","browser_download_url":"https://github.com/w13630039663-bit/venera-miuix/releases/download/v2.1-miuix/a.apk"},
+              {"name":"a.apk","content_type":"application/vnd.android.package-archive","digest":"sha256:${"a".repeat(64)}","browser_download_url":"https://github.com/Yuxiximyxx/venera-miuix/releases/download/v2.1-miuix/a.apk"},
               {"name":"b.apk","content_type":"application/vnd.android.package-archive","browser_download_url":"  "},
-              {"name":"c.apk","content_type":"application/vnd.android.package-archive","browser_download_url":"https://github.com/w13630039663-bit/venera-miuix/releases/download/v2.1-miuix/c.apk"}
+              {"name":"c.apk","content_type":"application/vnd.android.package-archive","browser_download_url":"https://github.com/Yuxiximyxx/venera-miuix/releases/download/v2.1-miuix/c.apk"}
             ]}
             """.trimIndent(),
         )!!

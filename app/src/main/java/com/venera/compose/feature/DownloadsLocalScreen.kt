@@ -103,6 +103,7 @@ import com.venera.compose.reader.ComicPageSource
 import com.venera.compose.reader.ReaderChapter
 import com.venera.compose.reader.ReaderSession
 import com.venera.compose.ui.tokens.LocalBottomBarClearance
+import com.venera.compose.ui.tokens.LocalBottomOverlayOffset
 import com.venera.compose.ui.tokens.StatusColors
 import com.venera.compose.ui.tokens.VeneraTokens
 import coil3.compose.AsyncImage
@@ -507,7 +508,7 @@ fun DownloadsLocalScreen(
                         .padding(
                             start = tokens.spacing.rowHorizontal,
                             end = tokens.spacing.rowHorizontal,
-                            bottom = tokens.spacing.space8 + LocalBottomBarClearance.current,
+                            bottom = LocalBottomOverlayOffset.current,
                         ),
                 ) {
                     val picking = selectionBag.isNotEmpty()
@@ -880,12 +881,12 @@ private fun QueuePane(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = VeneraTokens.spacing.rowHorizontal,
-            end = VeneraTokens.spacing.rowHorizontal,
+            start = VeneraTokens.spacing.pageEdgeMargin,
+            end = VeneraTokens.spacing.pageEdgeMargin,
             top = VeneraTokens.spacing.space2,
-            bottom = bottomClearance + VeneraTokens.spacing.space8,
+            bottom = bottomClearance,
         ),
-        verticalArrangement = Arrangement.spacedBy(VeneraTokens.spacing.space3),
+        verticalArrangement = Arrangement.spacedBy(VeneraTokens.spacing.space6),
     ) {
         items(tasks, key = { it.taskId }) { task ->
             QueueTaskCard(
@@ -1199,12 +1200,12 @@ private fun ComicPane(
     LazyColumn(
         modifier = Modifier.fillMaxSize().then(gridWidthModifier),
         contentPadding = PaddingValues(
-            start = VeneraTokens.spacing.rowHorizontal,
-            end = VeneraTokens.spacing.rowHorizontal,
+            start = VeneraTokens.spacing.pageEdgeMargin,
+            end = VeneraTokens.spacing.pageEdgeMargin,
             top = VeneraTokens.spacing.space2,
-            bottom = bottomClearance + VeneraTokens.spacing.space8,
+            bottom = bottomClearance,
         ),
-        verticalArrangement = Arrangement.spacedBy(VeneraTokens.spacing.space3),
+        verticalArrangement = Arrangement.spacedBy(VeneraTokens.spacing.space6),
     ) {
         items(comics, key = { it.rootPath }) { comic ->
             ComicRowCard(
@@ -1335,10 +1336,10 @@ private fun ImagePane(
         columns = GridCells.Fixed(3),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = VeneraTokens.spacing.rowHorizontal,
-            end = VeneraTokens.spacing.rowHorizontal,
+            start = VeneraTokens.spacing.pageEdgeMargin,
+            end = VeneraTokens.spacing.pageEdgeMargin,
             top = VeneraTokens.spacing.space2,
-            bottom = bottomClearance + VeneraTokens.spacing.space8,
+            bottom = bottomClearance,
         ),
         horizontalArrangement = Arrangement.spacedBy(VeneraTokens.spacing.space3),
         verticalArrangement = Arrangement.spacedBy(VeneraTokens.spacing.space3),

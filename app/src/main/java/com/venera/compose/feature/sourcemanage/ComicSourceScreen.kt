@@ -199,7 +199,7 @@ fun ComicSourceScreen(
                 start = 14.dp,
                 end = 14.dp,
                 top = statusBarTop + VeneraSpacing.topBarFloor,
-                bottom = LocalBottomBarClearance.current + VeneraSpacing.space9
+                bottom = LocalBottomBarClearance.current
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {

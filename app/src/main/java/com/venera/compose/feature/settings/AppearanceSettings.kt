@@ -36,7 +36,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun AppearanceSettings(prefs: AppearancePreferences, onBack: () -> Unit) {
     val tokens = VeneraTokens
-    val mode by prefs.themeMode.collectAsState()
     val appearance by prefs.appearanceStyle.collectAsState()
     val navigationBar by prefs.navigationBarStyle.collectAsState()
     val material by prefs.surfaceMaterial.collectAsState()
@@ -44,7 +43,7 @@ internal fun AppearanceSettings(prefs: AppearancePreferences, onBack: () -> Unit
     val colorSource by prefs.themeColorSource.collectAsState()
     val seedArgb by prefs.themeSeedColor.collectAsState()
     val petSticker by prefs.homePetSticker.collectAsState()
-    SettingsPage("外观", onBack, largeTitle = "外观与主题", heroSubtitle = "主题 · 材质 · 标签") {
+    SettingsPage("外观", onBack, largeTitle = "外观与界面", heroSubtitle = "风格 · 材质 · 标签") {
         // 对照原版顶部手机模型，直接跟随真实 Miuix 色板。
         Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
             Column(Modifier.size(196.dp, 296.dp).clip(RoundedCornerShape(28.dp))
@@ -68,13 +67,9 @@ internal fun AppearanceSettings(prefs: AppearancePreferences, onBack: () -> Unit
                 }
             }
         }
-        SettingsGroup("主题模式") {
-            SettingsSelect("主题模式", mode.name, listOf("SYSTEM" to "跟随系统", "LIGHT" to "浅色", "DARK" to "深色"),
-                { prefs.setThemeMode(ThemeMode.valueOf(it)) })
-        }
         SettingsGroup("界面风格") {
             SettingsSelect("界面风格", appearance.name,
-                listOf("MIUIX" to "Miuix", "MD3" to "MD3 · 壁纸动态取色"),
+                listOf("MIUIX" to "Miuix（默认）", "MD3" to "MD3 · 壁纸动态取色"),
                 { prefs.setAppearanceStyle(AppearanceStyle.valueOf(it)) })
             // 取色来源只在 MD3 下出现：Miuix 风格用它自己设计好的固定色板，
             // 拿种子色硬展开会破坏那套配色，所以这里不给入口而不是给了不生效。
@@ -122,12 +117,12 @@ internal fun AppearanceSettings(prefs: AppearancePreferences, onBack: () -> Unit
             )
         }
         SettingsGroup("导航栏") {
-            SettingsSelect("导航栏样式", navigationBar.name, listOf("DOCKED" to "贴边式画框栏", "MD3" to "Miuix 悬浮栏", "LIQUID_GLASS" to "Liquid Glass 液态玻璃（默认）"), { prefs.setNavigationBarStyle(NavigationBarStyle.valueOf(it)) })
+            SettingsSelect("导航栏样式", navigationBar.name, listOf("DOCKED" to "标准通栏底栏", "MD3" to "Miuix 悬浮栏", "LIQUID_GLASS" to "Liquid Glass 液态玻璃（默认）"), { prefs.setNavigationBarStyle(NavigationBarStyle.valueOf(it)) })
             Text(
-                "贴边栏更紧凑；液态玻璃需要 Android 13 及以上，低版本显示普通悬浮栏。",
+                "通栏底栏为标准 MIUIX 形态；液态玻璃需要 Android 13 及以上，低版本回退普通悬浮栏。",
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 fontSize = tokens.type.caption,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = tokens.spacing.pageEdgeMargin, vertical = tokens.spacing.space4),
             )
         }
         SettingsGroup("首页顶栏") {

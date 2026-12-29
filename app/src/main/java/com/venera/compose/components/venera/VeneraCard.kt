@@ -6,10 +6,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Dp
-import com.venera.compose.ui.tokens.VeneraGlassRole
 import com.venera.compose.ui.tokens.VeneraTokens
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
@@ -63,12 +62,12 @@ fun VeneraCard(
 ) {
     val tokens = VeneraTokens
     val cornerRadius = tokens.shape.card
-    // 要不要玻璃、容器色透不透明，都由 veneraGlassSurface / veneraGlassCardColors 那一处决定
-    // （设置页分组卡走同一对），这里不留第二份判断。
+    // 规范 6.1 / 6.8：内容层卡片恒保持实色（16dp 圆角 + 表面色令牌），不铺液态玻璃；
+    // 玻璃质感严格留给底栏、顶栏、弹窗、筛选/分段胶囊与悬浮操作钮等功能层。
     Card(
-        modifier = modifier.veneraGlassSurface(VeneraGlassRole.CARD, cornerRadius),
+        modifier = modifier,
         cornerRadius = cornerRadius,
-        colors = veneraGlassCardColors(),
+        colors = CardDefaults.defaultColors().copy(color = tokens.color.surfaceContainerHigh),
         pressFeedbackType = pressFeedback,
         onClick = onClick,
         onLongPress = onLongClick,

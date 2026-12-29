@@ -31,6 +31,8 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.venera.compose.components.venera.VeneraIconButton
 import com.venera.compose.components.venera.VeneraTextField
+import com.venera.compose.ui.tokens.LocalBottomBarClearance
+import com.venera.compose.ui.tokens.VeneraTokens
 
 /**
  * 生产级运行日志与排错诊断面板
@@ -55,11 +57,13 @@ fun LogViewerScreen(
 
     Scaffold(
         containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                    .statusBarsPadding()
+                    .padding(horizontal = VeneraTokens.spacing.space4, vertical = VeneraTokens.spacing.space4),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 VeneraIconButton(onClick = onBack) {
@@ -109,7 +113,7 @@ fun LogViewerScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(top = innerPadding.calculateTopPadding())
         ) {
             // 筛选栏
             Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
@@ -162,8 +166,13 @@ fun LogViewerScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    contentPadding = PaddingValues(
+                        start = VeneraTokens.spacing.pageEdgeMargin,
+                        end = VeneraTokens.spacing.pageEdgeMargin,
+                        top = VeneraTokens.spacing.space3,
+                        bottom = LocalBottomBarClearance.current,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(VeneraTokens.spacing.space4)
                 ) {
                     items(filteredLogs, key = { it.id }) { log ->
                         Card(modifier = Modifier.fillMaxWidth()) {

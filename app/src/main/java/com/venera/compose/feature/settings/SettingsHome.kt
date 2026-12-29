@@ -73,8 +73,8 @@ private data class SettingsCategory(
  */
 private val groupBrowsing = listOf(
     SettingsCategory(
-        SettingsSubScreen.APPEARANCE, "外观与主题", Icons.Filled.ColorLens, SettingsBadgeColors.Theming,
-        subtitle = "主题 · 材质 · 标签",
+        SettingsSubScreen.APPEARANCE, "外观与界面", Icons.Filled.ColorLens, SettingsBadgeColors.Theming,
+        subtitle = "风格 · 材质 · 标签",
     ),
     SettingsCategory(SettingsSubScreen.GALLERY, "画廊", Icons.Filled.Image, SettingsBadgeColors.Gallery),
     SettingsCategory(SettingsSubScreen.EXPLORE, "浏览与卡片", Icons.Filled.Explore, SettingsBadgeColors.Discovery),
@@ -241,10 +241,10 @@ private fun SettingsHomeContent(
         Column(
             Modifier
                 .padding(
-                    start = tokens.spacing.screenHorizontal,
-                    end = tokens.spacing.screenHorizontal,
+                    start = tokens.spacing.pageEdgeMargin,
+                    end = tokens.spacing.pageEdgeMargin,
                     // hero 不在场时，内容自顶栏折叠区下方开始（旧版几何）；
-                    // 在场时应用身份卡**叠在图的下段上**（hero 占位已让出 overlap），
+                    // 在场时首组卡**叠在图的下段上**（hero 占位已让出 overlap），
                     // 这里只留一点点呼吸缝 —— 过渡靠叠图，不靠留白。
                     top = if (heroFile != null) tokens.spacing.space3 else topPadding,
                     bottom = LocalBottomBarClearance.current,
@@ -257,8 +257,10 @@ private fun SettingsHomeContent(
                 )
                 .align(Alignment.CenterHorizontally)
         ) {
-            AppIdentityCard(comicPrefs)
-            SettingsQuickLinks()
+            val context = LocalContext.current
+            val version = remember(context) {
+                com.venera.compose.data.update.AppUpdateChecker.localVersion(context) ?: "未知"
+            }
             SettingsGroup("浏览") {
                 groupBrowsing.forEach { category ->
                     SettingsEntryRow(category) { onOpen(category.screen!!) }
@@ -283,6 +285,19 @@ private fun SettingsHomeContent(
                     SettingsEntryRow(category) { onOpen(category.screen!!) }
                 }
             }
+            // 规范 4.1：关于永远最后一组、只有一行导航行，点进二级关于页（第 8 节范式）。
+            SettingsGroup("关于") {
+                SettingsEntryRow(
+                    SettingsCategory(
+                        SettingsSubScreen.ABOUT,
+                        "关于",
+                        Icons.Filled.Info,
+                        SettingsBadgeColors.Application,
+                        subtitle = "版本 $version · 开源漫画与图廊阅读器",
+                    ),
+                    onClick = { onOpen(SettingsSubScreen.ABOUT) },
+                )
+            }
             SettingsQuoteCard(prefs)
         }
     }
@@ -299,9 +314,10 @@ private fun SettingsEntryRow(
     Row(
         Modifier
             .fillMaxWidth()
+            .heightIn(min = tokens.spacing.settingRowMinHeight)
             .clickable(onClick = onClick)
             .padding(
-                horizontal = tokens.spacing.rowHorizontal,
+                horizontal = tokens.spacing.pageEdgeMargin,
                 vertical = tokens.spacing.rowVertical,
             ),
         verticalAlignment = Alignment.CenterVertically,

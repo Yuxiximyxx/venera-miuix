@@ -130,7 +130,7 @@ internal fun GalleryBookmarksHubScreen(
                 start = tokens.spacing.space3,
                 end = tokens.spacing.space3,
                 top = topPadding,
-                bottom = LocalBottomBarClearance.current + tokens.spacing.space6,
+                bottom = LocalBottomBarClearance.current,
             ),
             horizontalArrangement = Arrangement.spacedBy(tokens.spacing.space2),
             verticalItemSpacing = tokens.spacing.space2,

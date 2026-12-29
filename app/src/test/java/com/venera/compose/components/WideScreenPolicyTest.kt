@@ -68,7 +68,8 @@ class WideScreenPolicyTest {
      * 这条用例会主动绊红任何「只改 clearance 没关底栏」或「只关底栏没改 clearance」的半截改动。
      */
     @Test fun bottomBarClearanceIsZeroOnceSideBarReplacesBottomBar() {
-        assertEquals(76.dp, bottomBarClearanceFor(WideScreenLayoutMode.Compact))
+        assertEquals(112.dp, bottomBarClearanceFor(WideScreenLayoutMode.Compact))
+        assertEquals(76.dp, bottomBarClearanceFor(WideScreenLayoutMode.Compact, sideBarActive = false, dockedSelected = true))
         assertEquals(0.dp, bottomBarClearanceFor(WideScreenLayoutMode.Medium))
         assertEquals(0.dp, bottomBarClearanceFor(WideScreenLayoutMode.Expanded))
     }
@@ -125,12 +126,12 @@ class WideScreenPolicyTest {
         }
     }
 
-    /** 宽窗 + 玻璃档这一格是本次需求的核心：底栏在，留白就必须跟着回到 76dp。 */
+    /** 宽窗 + 玻璃档这一格是本次需求的核心：底栏在，留白就必须跟着回到 112dp。 */
     @Test fun wideWindowWithLiquidGlassKeepsTheBottomBarAndItsClearance() {
         for (mode in listOf(WideScreenLayoutMode.Medium, WideScreenLayoutMode.Expanded)) {
             val sideBarActive = sideBarReplacesBottomBar(mode, liquidGlassSelected = true)
             assertEquals(false, sideBarActive)
-            assertEquals(76.dp, bottomBarClearanceFor(mode, sideBarActive))
+            assertEquals(112.dp, bottomBarClearanceFor(mode, sideBarActive))
         }
     }
 

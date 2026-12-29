@@ -325,8 +325,8 @@ private enum class OnboardingStep(val heading: String, val blurb: String) {
         "这些都会自动帮你管好，不用额外设置。",
     ),
     APPEARANCE(
-        "外观与主题",
-        "主题色、深浅模式和材质，都能立刻看到效果。",
+        "外观与材质",
+        "深浅色跟随系统，界面风格与材质可即时生效。",
     ),
     ACCOUNTS(
         "账号与存储",
@@ -495,7 +495,6 @@ private fun ReadingBody() {
 
 @Composable
 private fun AppearanceBody(prefs: AppearancePreferences) {
-    val themeMode by prefs.themeMode.collectAsState()
     val material by prefs.surfaceMaterial.collectAsState()
     val seed by prefs.themeSeedColor.collectAsState()
     val colorSource by prefs.themeColorSource.collectAsState()
@@ -518,20 +517,12 @@ private fun AppearanceBody(prefs: AppearancePreferences) {
     }
     Spacer(Modifier.height(VeneraTokens.spacing.space6))
 
-    OnbFieldLabel("主题模式")
-    Row(horizontalArrangement = Arrangement.spacedBy(VeneraTokens.spacing.space4)) {
-        OnbModeChip("系统", Icons.Filled.Monitor, themeMode == ThemeMode.SYSTEM) { prefs.setThemeMode(ThemeMode.SYSTEM) }
-        OnbModeChip("浅色", Icons.Filled.LightMode, themeMode == ThemeMode.LIGHT) { prefs.setThemeMode(ThemeMode.LIGHT) }
-        OnbModeChip("深色", Icons.Filled.DarkMode, themeMode == ThemeMode.DARK) { prefs.setThemeMode(ThemeMode.DARK) }
-    }
-    Spacer(Modifier.height(VeneraTokens.spacing.space6))
-
     OnbFieldLabel("界面材质")
     Row(horizontalArrangement = Arrangement.spacedBy(VeneraTokens.spacing.space4)) {
         OnbModeChip("实色", null, material == SurfaceMaterial.SOLID) { prefs.setSurfaceMaterial(SurfaceMaterial.SOLID) }
         OnbModeChip("液态玻璃", null, material == SurfaceMaterial.LIQUID_GLASS) { prefs.setSurfaceMaterial(SurfaceMaterial.LIQUID_GLASS) }
     }
-    OnbHint("还有 25 套预设与跟随壁纸取色，可在「设置 · 外观与主题」里挑。")
+    OnbHint("深浅色自动跟随系统；界面风格与其余预设可在「设置 · 外观」中调整。")
 }
 
 @Composable
