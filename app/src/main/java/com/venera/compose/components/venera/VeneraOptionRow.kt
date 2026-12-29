@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material.icons.filled.RadioButtonChecked
@@ -88,7 +89,7 @@ fun VeneraOptionRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = tokens.spacing.listRowMinHeight)
+            .heightIn(min = tokens.spacing.settingRowMinHeight)
             .then(
                 if (interactive) {
                     Modifier.clickable(
@@ -101,23 +102,21 @@ fun VeneraOptionRow(
                 }
             )
             .padding(
-                horizontal = tokens.spacing.rowHorizontal,
+                horizontal = tokens.spacing.pageEdgeMargin,
                 vertical = tokens.spacing.rowVertical,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            imageVector = veneraOptionMarker(mode, selected),
-            contentDescription = if (selected) "已选择" else "未选择",
-            tint = markerTint,
-            modifier = Modifier.size(tokens.spacing.badgeSize),
-        )
-        Spacer(Modifier.width(tokens.spacing.space4))
         Column(Modifier.weight(1f)) {
             Text(
                 text = title,
                 fontSize = tokens.type.itemTitle,
-                color = if (enabled) tokens.color.textPrimary else tokens.color.textDisabled,
+                fontWeight = if (selected && enabled) tokens.type.weightMedium else tokens.type.weightRegular,
+                color = when {
+                    !enabled -> tokens.color.textDisabled
+                    selected && mode == VeneraOptionMode.Radio -> tokens.color.primary
+                    else -> tokens.color.textPrimary
+                },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -128,6 +127,30 @@ fun VeneraOptionRow(
                     color = tokens.color.textTertiary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Spacer(Modifier.width(tokens.spacing.space6))
+        // 规范 4.3：单选竖排勾选行——选中行尾主色对勾、未选中行尾留空；多选行尾复选框。
+        when (mode) {
+            VeneraOptionMode.Radio -> {
+                if (selected) {
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = "已选择",
+                        tint = markerTint,
+                        modifier = Modifier.size(tokens.spacing.floatingNavIconSize),
+                    )
+                } else {
+                    Spacer(Modifier.size(tokens.spacing.floatingNavIconSize))
+                }
+            }
+            VeneraOptionMode.Checkbox -> {
+                Icon(
+                    imageVector = veneraOptionMarker(mode, selected),
+                    contentDescription = if (selected) "已选择" else "未选择",
+                    tint = markerTint,
+                    modifier = Modifier.size(tokens.spacing.floatingNavIconSize),
                 )
             }
         }

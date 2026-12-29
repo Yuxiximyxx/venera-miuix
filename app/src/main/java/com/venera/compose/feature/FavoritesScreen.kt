@@ -15,6 +15,7 @@ import com.venera.compose.gallery.ui.GalleryFavoritesBody
 import com.venera.compose.openGalleryPost
 import com.venera.compose.feature.favoriteimages.toComicItem
 import com.venera.compose.ui.tokens.LocalBottomBarClearance
+import com.venera.compose.ui.tokens.LocalBottomOverlayOffset
 import com.venera.compose.ui.tokens.VeneraSpacing
 import com.venera.compose.ui.tokens.VeneraTokens
 
@@ -459,9 +460,8 @@ fun SharedTransitionScope.AndroidFavoritesScreen(
         )
 
         // 右下角「顶置」按钮：下滑一段距离后淡入，点击回到列表顶部。
-        // 底部让位读契约真源（LocalBottomBarClearance）再加额外留白，不手写 magic number。
-        // 直读 VeneraSpacing 那个常量会在侧栏档浮空 —— 那档底栏不渲染、留白应归 0。
-        val favBackToTopBottom = LocalBottomBarClearance.current + VeneraSpacing.space9
+        // 底部让位读浮层契约真源（LocalBottomOverlayOffset：底栏上方 12dp）。
+        val favBackToTopBottom = LocalBottomOverlayOffset.current
         androidx.compose.animation.AnimatedVisibility(
             visible = favHasScrolled,
             modifier = Modifier
@@ -769,7 +769,7 @@ private fun FavoritesUpdatesPanel(
             start = tokens.spacing.rowHorizontal,
             end = tokens.spacing.rowHorizontal,
             top = topPadding,
-            bottom = LocalBottomBarClearance.current + VeneraSpacing.space9,
+            bottom = LocalBottomBarClearance.current,
         ),
         verticalArrangement = Arrangement.spacedBy(tokens.spacing.space4),
     ) {

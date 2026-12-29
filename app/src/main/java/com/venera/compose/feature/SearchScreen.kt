@@ -90,6 +90,7 @@ import com.venera.compose.security.guard.ContentGuardManager
 import com.venera.compose.source.model.Comic
 import com.venera.compose.source.model.SearchOptionGroup
 import com.venera.compose.ui.tokens.LocalBottomBarClearance
+import com.venera.compose.ui.tokens.LocalBottomOverlayOffset
 import com.venera.compose.ui.tokens.VeneraSpacing
 import com.venera.compose.ui.tokens.VeneraTokens
 import kotlinx.coroutines.launch
@@ -297,8 +298,8 @@ fun SharedTransitionScope.AndroidSearchScreen(
                 start = tokens.spacing.rowHorizontal,
                 end = tokens.spacing.rowHorizontal,
                 top = baseTopPadding,
-                // 统一契约：主 Tab 避让底栏；下钻子页仅保留自身滚动留白。开关保留，值从真源 Local 取。
-                bottom = if (consumesBottomBarClearance) LocalBottomBarClearance.current else tokens.spacing.space8,
+                // 统一契约：主 Tab 与子页均从真源 LocalBottomBarClearance 取底部留白（已含系统导航 inset）。
+                bottom = LocalBottomBarClearance.current,
             ),
             verticalArrangement = Arrangement.spacedBy(tokens.spacing.sectionGap),
         ) {
@@ -457,15 +458,11 @@ fun SharedTransitionScope.AndroidSearchScreen(
             item(key = "tail") { Spacer(Modifier.height(tokens.spacing.space2)) }
         }
 
-        // 回到顶部：位置基于契约计算，不手工猜底栏高度。
+        // 回到顶部：位置基于浮层契约计算（底栏上方 12dp）。
         SearchBackToTop(
             visible = showBackToTop,
             modifier = Modifier.align(Alignment.BottomEnd),
-            bottomOffset = if (consumesBottomBarClearance) {
-                LocalBottomBarClearance.current + VeneraSpacing.space9
-            } else {
-                VeneraSpacing.space10
-            },
+            bottomOffset = LocalBottomOverlayOffset.current,
             onClick = { scope.launch { listState.animateScrollToItem(0) } },
         )
 

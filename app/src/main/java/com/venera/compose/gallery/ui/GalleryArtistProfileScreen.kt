@@ -17,12 +17,15 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -63,6 +66,7 @@ import com.venera.compose.components.venera.VeneraChip
 import com.venera.compose.components.venera.VeneraChipVariant
 import com.venera.compose.components.venera.VeneraGallerySourceMark
 import com.venera.compose.components.venera.VeneraTopBarPill
+import com.venera.compose.ui.tokens.LocalBottomBarClearance
 import com.venera.compose.gallery.data.GalleryImageLoader
 import com.venera.compose.gallery.data.GalleryPost
 import com.venera.compose.gallery.data.GallerySite
@@ -279,12 +283,17 @@ internal fun GalleryArtistProfileScreen(
     // 上移幅度在组合期取好：graphicsLayer 的绘制期块进不了 @Composable 取值器。
     val entryRisePx = with(LocalDensity.current) { tokens.spacing.artistHeroHeight.toPx() / 8f }
 
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
+            .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = tokens.spacing.space6, vertical = tokens.spacing.space4)
+            .padding(
+                start = tokens.spacing.space6,
+                end = tokens.spacing.space6,
+                top = statusBarTop + tokens.spacing.space4,
+                bottom = LocalBottomBarClearance.current,
+            )
             // （与大图页同一个理由），但大图页有「图从卡片飞入」的自制入场，这一页——
             // 什么都没有，内容就是硬切出现。补一档轻入场：整页淡入 + 上移，
             // 曲线与时长吃 components/MiuixMotion.kt 的收尾档（240ms HyperOS 减速）。

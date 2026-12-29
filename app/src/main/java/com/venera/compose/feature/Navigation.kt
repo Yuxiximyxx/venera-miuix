@@ -102,6 +102,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.ui.platform.LocalContext
 import com.venera.compose.data.platform.NavigationBarStyle
 import com.venera.compose.ui.tokens.LocalBottomBarClearance
+import com.venera.compose.ui.tokens.LocalBottomOverlayOffset
 import com.venera.compose.ui.tokens.VeneraSpacing
 import com.venera.compose.data.prefs.VeneraPreferences
 import com.venera.compose.reader.ReaderSession
@@ -747,12 +748,33 @@ fun VeneraComposeApp() {
         liquidGlassSelected = navigationBarStyle == NavigationBarStyle.LIQUID_GLASS,
     )
     val isDockedBar = navigationBarStyle == NavigationBarStyle.DOCKED
+    // 系统导航条 inset 与页面底部留白合一注入（规范第 1/2/3 节）：
+    // NavHost 不再提前 padding 裁掉 navigationBars 区域，让列表内容与 backdrop 完整延伸到
+    // 透明导航条背后，各页滚到底由 LocalBottomBarClearance 一次性让位：
+    //  - 悬浮底栏：nav inset + 112dp（68 + 16 + 28）
+    //  - 贴边通栏底栏：nav inset + 76dp（64 + 12）
+    //  - 侧栏档 / 无底栏：nav inset + 24dp
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val tabBarClearance = bottomBarClearanceFor(
+        mode = layoutMode,
+        sideBarActive = useSideBar,
+        dockedSelected = isDockedBar,
+    )
+    val tabBottomClearance = navBarBottom + if (tabBarClearance > 0.dp) {
+        tabBarClearance
+    } else {
+        VeneraSpacing.bottomPlainClearance
+    }
+    val tabOverlayBottomOffset = navBarBottom + when {
+        useSideBar -> VeneraSpacing.space8
+        isDockedBar -> VeneraSpacing.dockedBottomBarClearance
+        else -> VeneraSpacing.bottomBarHeight + VeneraSpacing.bottomBarBottomGap + VeneraSpacing.bottomBarOverlayGap
+    }
+    val plainBottomClearance = navBarBottom + VeneraSpacing.bottomPlainClearance
+    val plainOverlayBottomOffset = navBarBottom + VeneraSpacing.space8
     CompositionLocalProvider(
-        LocalBottomBarClearance provides bottomBarClearanceFor(
-            mode = layoutMode,
-            sideBarActive = useSideBar,
-            dockedSelected = isDockedBar,
-        )
+        LocalBottomBarClearance provides tabBottomClearance,
+        LocalBottomOverlayOffset provides tabOverlayBottomOffset,
     ) {
     Box(modifier = Modifier.fillMaxSize()) {
         VeneraAmbientBackground {
@@ -777,16 +799,11 @@ fun VeneraComposeApp() {
             // ── 顶栏控制权已交还各页面（页内自治）──
             // 外壳不再挂 TopAppBar：统一顶栏 = 各页自身的 VeneraTopAppBar（大标题折叠 + 毛玻璃），
             // 彻底消灭「全局顶栏 + 页面二级工具栏」的双层汉堡包割裂结构。
-            // 外壳只负责：内容层的系统 insets 与底栏 overlay 几何。
+            // 外壳不再提前消费 navigationBars inset，确保全应用内容延伸至透明系统栏之下。
             Scaffold(
                 containerColor = Color.Transparent,
-                // 不再使用 topBar / bottomBar slot：
-                //  - topBar 由各页面自绘（页内自治，见 VeneraTopAppBar）；
-                //  - bottomBar 100% 作为 overlay 承载（见下方 Box），避免 Bar 高度被计入 innerPadding
-                //    而 Liquid Glass 走 overlay 不计入 —— 那正是两条路径几何不一致的根因。
-                // 因此这里显式提供 contentWindowInsets，让页面拿到正确的状态栏/导航栏内边距基准。
-                contentWindowInsets = WindowInsets.navigationBars,
-            ) { innerPadding ->
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            ) { _ ->
                 NavHost(
                     navController = navController,
                     // 「启动页面」偏好：只决定冷启动落在哪个主 Tab，非法值回落首页。
@@ -795,10 +812,8 @@ fun VeneraComposeApp() {
                     ),
                     modifier = Modifier
                         .fillMaxSize()
-                        // 统一契约：顶部不加 padding，让 NavHost 直达屏幕物理顶部 (0,0)，
-                        // 页面顶栏才能覆盖状态栏并实现内容自状态栏下方穿过。
-                        // 底部由 innerPadding 消费 navigationBars inset。
-                        .padding(bottom = innerPadding.calculateBottomPadding())
+                        // 统一契约：顶底均不截断，页面内容与 backdrop 直达屏幕物理顶底边，
+                        // 系统栏由透明沉浸覆盖，各页按 statusBars 与 LocalBottomBarClearance 让位。
                         .then(if (contentLayerBackdrop != null) Modifier.layerBackdrop(contentLayerBackdrop) else Modifier),
                     // 转场配方见文件顶部 veneraEnter/Exit/PopEnter/PopExit 一组（官方 shared axis X）。
                     // 唯一例外是**主 Tab 之间**：整页水平滑动、方向跟着 Tab 顺序走（判据见 tabSlideDirection）。
@@ -1025,28 +1040,38 @@ fun VeneraComposeApp() {
                             // 不摆一张没有内容的预览页。
                             LaunchedEffect(Unit) { navController.popBackStack() }
                         } else {
-                            CoverTransitionHost(animatedVisibilityScope = this) {
-                                FavoriteImagePreviewScreen(
-                                    item = item,
-                                    onBack = {
-                                        haptic()
-                                        navController.popBackStack()
-                                    },
-                                    onOpenComicDetail = { openComic(it.toComicItem()) },
-                                    onReadFromPage = ::readFavoriteImage,
-                                )
+                            CompositionLocalProvider(
+                                LocalBottomBarClearance provides plainBottomClearance,
+                                LocalBottomOverlayOffset provides plainOverlayBottomOffset,
+                            ) {
+                                CoverTransitionHost(animatedVisibilityScope = this) {
+                                    FavoriteImagePreviewScreen(
+                                        item = item,
+                                        onBack = {
+                                            haptic()
+                                            navController.popBackStack()
+                                        },
+                                        onOpenComicDetail = { openComic(it.toComicItem()) },
+                                        onReadFromPage = ::readFavoriteImage,
+                                    )
+                                }
                             }
                         }
                     }
                     composable<HistoryRoute> {
-                        CoverTransitionHost(animatedVisibilityScope = this) {
-                            AndroidHistoryScreen(
-                                onSelect = ::openComic,
-                                onBack = {
-                                    haptic()
-                                    navController.popBackStack()
-                                },
-                            )
+                        CompositionLocalProvider(
+                            LocalBottomBarClearance provides plainBottomClearance,
+                            LocalBottomOverlayOffset provides plainOverlayBottomOffset,
+                        ) {
+                            CoverTransitionHost(animatedVisibilityScope = this) {
+                                AndroidHistoryScreen(
+                                    onSelect = ::openComic,
+                                    onBack = {
+                                        haptic()
+                                        navController.popBackStack()
+                                    },
+                                )
+                            }
                         }
                     }
                     composable<GalleryRoute> {
@@ -1234,15 +1259,20 @@ fun VeneraComposeApp() {
                     }
                     composable<SourceSectionRoute> { entry ->
                         val route = entry.toRoute<SourceSectionRoute>()
-                        CoverTransitionHost(animatedVisibilityScope = this) {
-                            SourceSectionScreen(
-                                route = route,
-                                onBack = {
-                                    haptic()
-                                    navController.popBackStack()
-                                },
-                                onSelectComic = ::openComic,
-                            )
+                        CompositionLocalProvider(
+                            LocalBottomBarClearance provides plainBottomClearance,
+                            LocalBottomOverlayOffset provides plainOverlayBottomOffset,
+                        ) {
+                            CoverTransitionHost(animatedVisibilityScope = this) {
+                                SourceSectionScreen(
+                                    route = route,
+                                    onBack = {
+                                        haptic()
+                                        navController.popBackStack()
+                                    },
+                                    onSelectComic = ::openComic,
+                                )
+                            }
                         }
                     }
                     // 旧 DownloadScreen / LocalComicScreen 两屏的功能已并入 DownloadsLocalScreen，
@@ -1274,32 +1304,37 @@ fun VeneraComposeApp() {
                                 shell.pendingReadTarget = null
                             }
                         }
-                        AndroidComicDetailScreen(
-                            comic = comic,
-                            animatedVisibilityScope = this,
-                            readTarget = readTarget,
-                            onBack = {
-                                haptic()
-                                navController.popBackStack()
-                            },
-                            onStartLiveReading = { session ->
-                                haptic()
-                                shell.pendingSession = session
-                                navController.navigate(ReaderRoute)
-                            },
-                            onSearchTag = { tag ->
-                                haptic()
-                                // 带上这本漫画的源：点标签应该「在同源里搜这个词」，
-                                // 而不是掉回全网聚合 —— 标签词本来就是源生的。
-                                navController.navigate(
-                                    TagSearchRoute(keyword = tag, sourceName = comic.sourceName)
-                                )
-                            },
-                            onOpenCoverViewer = { url ->
-                                haptic()
-                                navController.navigate(CoverViewerRoute(coverUrl = url, title = comic.title))
-                            },
-                        )
+                        CompositionLocalProvider(
+                            LocalBottomBarClearance provides plainBottomClearance,
+                            LocalBottomOverlayOffset provides plainOverlayBottomOffset,
+                        ) {
+                            AndroidComicDetailScreen(
+                                comic = comic,
+                                animatedVisibilityScope = this,
+                                readTarget = readTarget,
+                                onBack = {
+                                    haptic()
+                                    navController.popBackStack()
+                                },
+                                onStartLiveReading = { session ->
+                                    haptic()
+                                    shell.pendingSession = session
+                                    navController.navigate(ReaderRoute)
+                                },
+                                onSearchTag = { tag ->
+                                    haptic()
+                                    // 带上这本漫画的源：点标签应该「在同源里搜这个词」，
+                                    // 而不是掉回全网聚合 —— 标签词本来就是源生的。
+                                    navController.navigate(
+                                        TagSearchRoute(keyword = tag, sourceName = comic.sourceName)
+                                    )
+                                },
+                                onOpenCoverViewer = { url ->
+                                    haptic()
+                                    navController.navigate(CoverViewerRoute(coverUrl = url, title = comic.title))
+                                },
+                            )
+                        }
                     }
                     // S8 批次C: 封面全屏查看器
                     composable<CoverViewerRoute> { entry ->

@@ -63,6 +63,7 @@ import com.venera.compose.components.contentMaxWidthFor
 import com.venera.compose.components.rememberImageWallColumnCount
 import com.venera.compose.components.venera.VeneraTopBarPill
 import com.venera.compose.components.venera.veneraAvatarRing
+import com.venera.compose.ui.tokens.LocalBottomBarClearance
 import com.venera.compose.gallery.data.GalleryImageLoader
 import com.venera.compose.gallery.data.GalleryPorts
 import com.venera.compose.gallery.data.GalleryPost
@@ -488,7 +489,7 @@ internal fun PixivArtistScreen(
         columns = StaggeredGridCells.Fixed(columns),
         state = gridState,
         modifier = Modifier.fillMaxSize().graphicsLayer { alpha = entryAlpha },
-        contentPadding = PaddingValues(bottom = tokens.spacing.space11),
+        contentPadding = PaddingValues(bottom = LocalBottomBarClearance.current),
         horizontalArrangement = Arrangement.spacedBy(tokens.spacing.gridGap),
         verticalItemSpacing = tokens.spacing.gridGap,
     ) {

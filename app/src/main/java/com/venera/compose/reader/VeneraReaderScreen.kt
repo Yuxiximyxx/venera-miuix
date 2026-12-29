@@ -586,13 +586,17 @@ private fun ReaderSessionContent(
     }
 
     // ==================== 沉浸式全屏与导航栏 ====================
-    // 「显示状态栏」开着时只藏导航栏：时间/信号/电量那条留给系统 HUD
-    DisposableEffect(isControlsVisible, activePanel, readerShowStatusBar) {
+    // 「显示状态栏」开着时只藏导航栏：时间/信号/电量那条留给系统 HUD。
+    // 阅读器画布恒为纯黑底，状态栏/导航栏显出时强制浅色图标，退出时随当前主题恢复。
+    val isDarkTheme = com.venera.compose.ui.tokens.LocalVeneraDarkTheme.current
+    DisposableEffect(isControlsVisible, activePanel, readerShowStatusBar, isDarkTheme) {
         val window = activity?.window
         if (window != null) {
             val insetsController = WindowCompat.getInsetsController(window, window.decorView)
             insetsController.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            insetsController.isAppearanceLightStatusBars = false
+            insetsController.isAppearanceLightNavigationBars = false
             if (!isControlsVisible && activePanel == ReaderPanel.NONE) {
                 if (readerShowStatusBar) {
                     insetsController.hide(WindowInsetsCompat.Type.navigationBars())
@@ -605,8 +609,10 @@ private fun ReaderSessionContent(
         }
         onDispose {
             activity?.window?.let { win ->
-                WindowCompat.getInsetsController(win, win.decorView)
-                    .show(WindowInsetsCompat.Type.systemBars())
+                val controller = WindowCompat.getInsetsController(win, win.decorView)
+                controller.show(WindowInsetsCompat.Type.systemBars())
+                controller.isAppearanceLightStatusBars = !isDarkTheme
+                controller.isAppearanceLightNavigationBars = !isDarkTheme
             }
         }
     }

@@ -40,9 +40,9 @@ import kotlinx.coroutines.flow.asStateFlow
 class VeneraPreferences private constructor(private val prefs: KeyValueStore) : PixivPreferences {
 
     // 阅读器设置
-    // 盘上有值就照读，不迁移也不覆盖。`ReaderReadingMode.fromKey` 认这一枚键，也认旧值 "VERTICAL"。
+    // 出厂默认条漫·连续（VERTICAL_CONTINUOUS）；存量用户在 init 中做一次性迁移，单本记忆不碰。
     private val _defaultReadingMode =
-        MutableStateFlow(prefs.getString(KEY_DEFAULT_READING_MODE, "HORIZONTAL_LTR") ?: "HORIZONTAL_LTR")
+        MutableStateFlow(prefs.getString(KEY_DEFAULT_READING_MODE, "VERTICAL_CONTINUOUS") ?: "VERTICAL_CONTINUOUS")
     val defaultReadingMode: StateFlow<String> = _defaultReadingMode.asStateFlow()
 
     private val _pageGapDp = MutableStateFlow(prefs.getFloat(KEY_PAGE_GAP_DP, 8f))
@@ -187,6 +187,13 @@ class VeneraPreferences private constructor(private val prefs: KeyValueStore) : 
         if (_startPage.value == "EXPLORE") {
             prefs.put(KEY_START_PAGE, "SEARCH")
             _startPage.value = "SEARCH"
+        }
+        // 存量用户一次性迁移：把历史全局默认阅读模式迁至条漫·连续（仅执行一次，后续用户在设置中改的任何值不再覆盖；
+        // 单本记忆 KEY_COMIC_MODE_MAP 一律不碰）。
+        if (!prefs.getBoolean(KEY_MIGRATED_DEFAULT_READING_MODE_V1, false)) {
+            prefs.put(KEY_DEFAULT_READING_MODE, "VERTICAL_CONTINUOUS")
+            _defaultReadingMode.value = "VERTICAL_CONTINUOUS"
+            prefs.put(KEY_MIGRATED_DEFAULT_READING_MODE_V1, true)
         }
     }
 
@@ -570,9 +577,8 @@ class VeneraPreferences private constructor(private val prefs: KeyValueStore) : 
     private val _themeMode = MutableStateFlow(readEnum(KEY_THEME_MODE, ThemeMode.SYSTEM))
     val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
 
-    // 取色那一步不用另改：`ThemeColorSource` 的默认已经是 WALLPAPER（系统壁纸动态取色），
-    // 而它**只在 MD3 下有意义** —— Miuix 用的是它自己那套固定色板。
-    private val _appearanceStyle = MutableStateFlow(readEnum(KEY_APPEARANCE_STYLE, AppearanceStyle.MD3))
+    // 出厂默认 MIUIX，MD3 切换保留。
+    private val _appearanceStyle = MutableStateFlow(readEnum(KEY_APPEARANCE_STYLE, AppearanceStyle.MIUIX))
     val appearanceStyle: StateFlow<AppearanceStyle> = _appearanceStyle.asStateFlow()
 
     // 与内容层材质 `SurfaceMaterial`（默认仍 SOLID，那是它自己 KDoc 写明的零回归判据）是两回事。
@@ -992,6 +998,7 @@ class VeneraPreferences private constructor(private val prefs: KeyValueStore) : 
         private const val PREFS_NAME = PreferenceKeys.PREFS_NAME
 
         private const val KEY_DEFAULT_READING_MODE = "pref_reading_mode"
+        private const val KEY_MIGRATED_DEFAULT_READING_MODE_V1 = "pref_migrated_default_reading_mode_vertical_v1"
         private const val KEY_PAGE_GAP_DP = "pref_page_gap_dp"
         private const val KEY_KEEP_SCREEN_ON = "pref_keep_screen_on"
         private const val KEY_VOLUME_KEY_TURN = "pref_volume_key_turn"

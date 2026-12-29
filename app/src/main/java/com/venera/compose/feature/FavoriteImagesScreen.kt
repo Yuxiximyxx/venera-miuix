@@ -67,6 +67,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.venera.compose.components.venera.VeneraIconButton
 import com.venera.compose.components.venera.VeneraTextButton
 import com.venera.compose.ui.tokens.LocalBottomBarClearance
+import com.venera.compose.ui.tokens.LocalBottomOverlayOffset
 
 /**
  * 插图收藏独立页（设置 → 阅读设置 → 单页与插图收藏）。
@@ -87,10 +88,12 @@ fun FavoriteImagesScreen(
     val tokens = VeneraTokens
     Scaffold(
         containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .statusBarsPadding()
                     .padding(horizontal = tokens.spacing.space4, vertical = tokens.spacing.space4),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -114,7 +117,7 @@ fun FavoriteImagesScreen(
         FavoriteImagesBody(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(top = innerPadding.calculateTopPadding()),
             onPreviewImage = onPreviewImage,
             onOpenComicDetail = onOpenComicDetail,
             onReadFromPage = onReadFromPage,
@@ -350,7 +353,7 @@ fun FavoriteImagesBody(
                     .padding(
                         start = tokens.spacing.screenHorizontal,
                         end = tokens.spacing.screenHorizontal,
-                        bottom = tokens.spacing.space8 + LocalBottomBarClearance.current,
+                        bottom = LocalBottomOverlayOffset.current,
                     ),
             ) {
                 // 「从该页开始阅读 / 查看漫画详情」是**单张**才有意义的动作：

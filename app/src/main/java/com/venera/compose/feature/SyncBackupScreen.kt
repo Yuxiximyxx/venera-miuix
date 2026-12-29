@@ -33,6 +33,8 @@ import com.venera.compose.sync.SourceAccountMode
 import com.venera.compose.sync.WebDavConfig
 import com.venera.compose.sync.WebDavFileItem
 import com.venera.compose.sync.WebDavSyncManager
+import com.venera.compose.ui.tokens.LocalBottomBarClearance
+import com.venera.compose.ui.tokens.VeneraTokens
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -93,11 +95,13 @@ fun SyncBackupScreen(
 
     Scaffold(
         containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                    .statusBarsPadding()
+                    .padding(horizontal = VeneraTokens.spacing.space4, vertical = VeneraTokens.spacing.space4),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 VeneraIconButton(onClick = onBack) {
@@ -107,11 +111,11 @@ fun SyncBackupScreen(
                         tint = MiuixTheme.colorScheme.onSurface
                     )
                 }
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(VeneraTokens.spacing.space2))
                 Text(
                     text = "云同步与备份恢复",
-                    fontSize = com.venera.compose.ui.tokens.VeneraTokens.type.chevron,
-                    fontWeight = com.venera.compose.ui.tokens.VeneraTokens.type.weightBold,
+                    fontSize = VeneraTokens.type.chevron,
+                    fontWeight = VeneraTokens.type.weightBold,
                     color = MiuixTheme.colorScheme.onSurface
                 )
             }
@@ -120,9 +124,14 @@ fun SyncBackupScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(top = innerPadding.calculateTopPadding()),
+            contentPadding = PaddingValues(
+                start = VeneraTokens.spacing.pageEdgeMargin,
+                end = VeneraTokens.spacing.pageEdgeMargin,
+                top = VeneraTokens.spacing.space4,
+                bottom = LocalBottomBarClearance.current,
+            ),
+            verticalArrangement = Arrangement.spacedBy(VeneraTokens.spacing.space6)
         ) {
             // 1. WebDAV 云同步配置
             item {

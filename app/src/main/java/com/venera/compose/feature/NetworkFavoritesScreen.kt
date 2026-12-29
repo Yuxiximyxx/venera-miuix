@@ -95,6 +95,7 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import com.venera.compose.ui.tokens.LocalBottomBarClearance
+import com.venera.compose.ui.tokens.LocalBottomOverlayOffset
 
 @Composable
 fun AndroidNetworkFavoritesScreen(
@@ -385,7 +386,7 @@ fun AndroidNetworkFavoritesScreen(
                     .padding(
                         start = tokens.spacing.rowHorizontal,
                         end = tokens.spacing.rowHorizontal,
-                        bottom = tokens.spacing.space8 + LocalBottomBarClearance.current,
+                        bottom = LocalBottomOverlayOffset.current,
                     ),
             ) {
                 MultiSelectBarAction(

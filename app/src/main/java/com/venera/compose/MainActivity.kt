@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         StartupTrace.timed("Activity: super.onCreate") { super.onCreate(savedInstanceState) }
-        StartupTrace.timed("Activity: enableEdgeToEdge") { enableEdgeToEdge() }
+        StartupTrace.timed("Activity: enableEdgeToEdge") { enableImmersiveEdgeToEdge() }
         // S0-6：主题模式由 VeneraTheme 读取 VeneraPreferences.themeMode 统一管理
         // setContent 这一段手工取时间戳：包进普通高阶函数会让 @Composable lambda 的归属变复杂。
         val contentStarted = android.os.SystemClock.elapsedRealtime()

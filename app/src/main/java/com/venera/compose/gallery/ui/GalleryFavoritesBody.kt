@@ -48,6 +48,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import com.venera.compose.ui.tokens.LocalBottomBarClearance
+import com.venera.compose.ui.tokens.LocalBottomOverlayOffset
 
 /**
  * 画廊收藏面板 —— 「收藏 → 图片收藏 → 画廊收藏」那一档。
@@ -229,7 +230,7 @@ fun GalleryFavoritesBody(
                     .padding(
                         start = tokens.spacing.screenHorizontal,
                         end = tokens.spacing.screenHorizontal,
-                        bottom = tokens.spacing.space8 + LocalBottomBarClearance.current,
+                        bottom = LocalBottomOverlayOffset.current,
                     ),
             ) {
                 MultiSelectBarAction(

@@ -103,6 +103,7 @@ import com.venera.compose.reader.ComicPageSource
 import com.venera.compose.reader.ReaderChapter
 import com.venera.compose.reader.ReaderSession
 import com.venera.compose.ui.tokens.LocalBottomBarClearance
+import com.venera.compose.ui.tokens.LocalBottomOverlayOffset
 import com.venera.compose.ui.tokens.StatusColors
 import com.venera.compose.ui.tokens.VeneraTokens
 import coil3.compose.AsyncImage
@@ -507,7 +508,7 @@ fun DownloadsLocalScreen(
                         .padding(
                             start = tokens.spacing.rowHorizontal,
                             end = tokens.spacing.rowHorizontal,
-                            bottom = tokens.spacing.space8 + LocalBottomBarClearance.current,
+                            bottom = LocalBottomOverlayOffset.current,
                         ),
                 ) {
                     val picking = selectionBag.isNotEmpty()

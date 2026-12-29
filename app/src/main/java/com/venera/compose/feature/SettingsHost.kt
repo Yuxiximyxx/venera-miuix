@@ -168,15 +168,9 @@ fun VeneraSettingsSubHost(screen: SettingsSubScreen, arg: String?) {
         context.startActivity(Intent(context, MainActivity::class.java))
     }
 
-    // 这些页面 composable 本身不吃 modifier 参数，所以外面包一层 Box 消费底部 inset，
-    // 与之前挂在 NavHost 上的 padding 等价。
-    Box(
-        Modifier
-            .fillMaxSize()
-            .padding(
-                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-            )
-    ) {
+    // 不再在外层裁剪 navigationBars 区域（规范第 1 节：内容与背景延伸至透明导航条之下，
+    // 由基类注入的 LocalBottomBarClearance = nav inset + 24dp 统一让位）。
+    Box(Modifier.fillMaxSize()) {
         when (screen) {
             SettingsSubScreen.EXPLORE -> ExploreSettings(
                 onBack = ::back,

@@ -63,8 +63,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import com.venera.compose.ui.tokens.LocalBottomBarClearance
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
+import com.venera.compose.ui.tokens.LocalBottomBarClearanceCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -1039,7 +1041,7 @@ private fun PixivTwoLegWall(
                 start = tokens.spacing.screenHorizontal,
                 end = tokens.spacing.screenHorizontal,
                 top = topPadding,
-                bottom = tokens.spacing.space11,
+                bottom = LocalBottomBarClearance.current,
             ),
             modifier = contentModifier,
             header = header,
@@ -1262,7 +1264,7 @@ private fun PixivFollowingSection(
                     start = tokens.spacing.screenHorizontal,
                     end = tokens.spacing.screenHorizontal,
                     top = topPadding,
-                    bottom = tokens.spacing.space11,
+                    bottom = LocalBottomBarClearance.current,
                 ),
                 verticalArrangement = Arrangement.spacedBy(tokens.spacing.space4),
             ) {

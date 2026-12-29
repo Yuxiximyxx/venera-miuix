@@ -1,14 +1,47 @@
 package com.venera.compose
 
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import com.venera.compose.components.VeneraAmbientBackground
 import com.venera.compose.feature.VeneraTheme
+import com.venera.compose.ui.tokens.LocalBottomBarClearance
+import com.venera.compose.ui.tokens.LocalBottomOverlayOffset
+import com.venera.compose.ui.tokens.VeneraSpacing
 import java.util.function.Consumer
+
+/**
+ * 全应用统一的边到边沉浸入口（规范第 1 节）：
+ * 状态栏与导航条全透明，关闭系统强制对比度 scrim，内容延伸铺满其下且按 insets 让位。
+ */
+internal fun ComponentActivity.enableImmersiveEdgeToEdge() {
+    enableEdgeToEdge(
+        statusBarStyle = SystemBarStyle.auto(
+            AndroidColor.TRANSPARENT,
+            AndroidColor.TRANSPARENT,
+        ),
+        navigationBarStyle = SystemBarStyle.auto(
+            AndroidColor.TRANSPARENT,
+            AndroidColor.TRANSPARENT,
+        ),
+    )
+    @Suppress("DEPRECATION")
+    window.statusBarColor = AndroidColor.TRANSPARENT
+    @Suppress("DEPRECATION")
+    window.navigationBarColor = AndroidColor.TRANSPARENT
+    // minSdk = 30 (API 29+)：强制关掉系统自动补的对比度蒙层，避免透明导航条/状态栏出现实色带。
+    window.isStatusBarContrastEnforced = false
+    window.isNavigationBarContrastEnforced = false
+}
 
 /**
  * 「跨 Activity 子页」的共用外壳。
@@ -91,19 +124,26 @@ abstract class VeneraSubActivityBase : ComponentActivity() {
         // 内容（hero 图 / 氛围底）就透得出来；图标深浅由 `SettingsHeroSystemBarIcons`
         // / `VeneraTheme` 各自负责，不靠这层罩兜底。（Android 35+ 边到边强制后本就没有这层罩，
         // 这行在旧版本上是真正去掉它的手段。）
-        enableEdgeToEdge()
-        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        enableImmersiveEdgeToEdge()
         // 这些子页会露出封面 / 图片，防窥必须一起覆盖，否则「屏蔽与过滤」里那个开关静默失效。
         applySecureScreenPreference()
         setContent {
-            if (opaqueAmbientBackground) {
-                // VeneraAmbientBackground 必须包在这里：它用 Canvas 铺一层不透明的氛围光底色。
-                // 少了它，页面没画满的地方就会露出 Activity 主题的平台深色窗口底 —— 表现为
-                // 浅色卡片浮在死灰上、深色标题压深色背景。设置页原先在 MainActivity 的
-                // NavHost 里就是铺在这层之上，补回来即恢复原样。
-                VeneraTheme { VeneraAmbientBackground { SubScreen() } }
-            } else {
-                VeneraTheme { SubScreen() }
+            val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            val plainClearance = navBarBottom + VeneraSpacing.bottomPlainClearance
+            val plainOverlayOffset = navBarBottom + VeneraSpacing.space8
+            CompositionLocalProvider(
+                LocalBottomBarClearance provides plainClearance,
+                LocalBottomOverlayOffset provides plainOverlayOffset,
+            ) {
+                if (opaqueAmbientBackground) {
+                    // VeneraAmbientBackground 必须包在这里：它用 Canvas 铺一层不透明的氛围光底色。
+                    // 少了它，页面没画满的地方就会露出 Activity 主题的平台深色窗口底 —— 表现为
+                    // 浅色卡片浮在死灰上、深色标题压深色背景。设置页原先在 MainActivity 的
+                    // NavHost 里就是铺在这层之上，补回来即恢复原样。
+                    VeneraTheme { VeneraAmbientBackground { SubScreen() } }
+                } else {
+                    VeneraTheme { SubScreen() }
+                }
             }
         }
     }

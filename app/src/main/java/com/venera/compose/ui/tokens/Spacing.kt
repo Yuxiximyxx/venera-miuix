@@ -242,20 +242,61 @@ data class VeneraSpacingTokens(
     // 驱动 —— 按档位的 `if` 散进各页面是要禁止的形态。
     // ────────────────────────────────────────────────────────────────────
 
-    /** 悬浮底栏外壳高度（与 VeneraFloatingNavBar / LiquidGlass 的 64dp 保持一致）。 */
-    val bottomBarHeight: Dp = 64.dp,
-    /** 底栏与系统导航栏之间的视觉间距。 */
-    val bottomBarBottomGap: Dp = 12.dp,
+    /** 页面左右标准边距（规范第 0/2 节：16dp；不动 screenHorizontal=12dp 以保持桌面墙宽契约）。 */
+    val pageEdgeMargin: Dp = 16.dp,
+    /** 设置行最小高度（规范第 2/4.3 节：约 56dp）。 */
+    val settingRowMinHeight: Dp = 56.dp,
+    /** 分组标题主色竖条宽（规范 4.1：约 3dp）。 */
+    val groupAccentBarWidth: Dp = 3.dp,
+    /** 分组标题主色竖条高（规范 4.1：与 14sp 标题字高看齐）。 */
+    val groupAccentBarHeight: Dp = 15.dp,
+    /** 顶栏圆钮直径（规范 7.3：48dp）。 */
+    val topBarActionButtonSize: Dp = 48.dp,
+    /** 悬浮回顶钮直径（规范 6.1 第 10 项：44dp）。 */
+    val scrollToTopFabSize: Dp = 44.dp,
+    /** 弹窗内主按钮定宽（规范 7.3 / 8：检查更新主按钮 200dp）。 */
+    val pagePrimaryButtonWidth: Dp = 200.dp,
+    /** 关于页头部方形玻璃面板边长（规范第 8 节：约 92dp）。 */
+    val aboutHeroPanelSize: Dp = 92.dp,
+    /** 关于页头部应用图标尺寸（规范第 8 节：约 58dp）。 */
+    val aboutHeroIconSize: Dp = 58.dp,
+    /** 悬浮 Toast 胶囊高度（规范 6.1 第 8 项：40–44dp）。 */
+    val glassToastHeight: Dp = 42.dp,
+    /** 悬浮筛选/操作胶囊高度（规范 6.10 / 7.3：36–40dp）。 */
+    val glassFilterPillHeight: Dp = 36.dp,
+    /** 悬浮底栏宽度上限（规范第 3 节：380dp，大屏防过宽）。 */
+    val floatingNavBarMaxWidth: Dp = 380.dp,
+    /** 悬浮底栏内边距（规范第 3 节：6dp）。 */
+    val floatingNavBarInnerPadding: Dp = 6.dp,
+    /** 悬浮底栏药丸高度（规范第 3 节：56dp）。 */
+    val floatingNavPillHeight: Dp = 56.dp,
+    /** 悬浮底栏图标尺寸（规范第 3 节：22dp）。 */
+    val floatingNavIconSize: Dp = 22.dp,
+    /** 弹窗距屏边安全距（规范 6.1 第 2 项：16dp）。 */
+    val dialogEdgeMargin: Dp = 16.dp,
+    /** 弹出菜单最大宽（规范 7.3：280dp）。 */
+    val popupMenuMaxWidth: Dp = 280.dp,
+    /** 悬浮底栏外壳高度（规范第 3 节：68dp）。 */
+    val bottomBarHeight: Dp = 68.dp,
+    /** 悬浮底栏距系统导航栏安全区之上的间距（规范第 3 节：16dp）。 */
+    val bottomBarBottomGap: Dp = 16.dp,
+    /** 悬浮底栏上方呼吸留白（规范第 3 节：28dp）。 */
+    val bottomBarBreathing: Dp = 28.dp,
     /**
-     * 底栏在位时页面内容需要预留的净留白（= 底栏高度 + 底栏底部间距）。
+     * 有悬浮底栏页面的净内容底部留白（规范第 3 节：68 栏高 + 16 距底 + 28 呼吸 = 112dp，不含系统导航 inset）。
      *
-     * ⚠️ **这个常量不是真源。** 它是窄窗（底栏可见那一档）的默认值兼单测基线；
-     * 页面要避让时读 [LocalBottomBarClearance]，直读本常量会让侧栏档的 FAB / 回到顶部钮浮空。
-     *
-     * 注意：**不含**系统 navigationBars inset —— 那部分由 Scaffold / NavHost 统一提供，
-     * 页面若再加一次就会重复（这正是本轮修复的双重留白问题）。
+     * ⚠️ **这个常量不是真源。** 它是窄窗（悬浮底栏可见）那一档的净值与单测基线；
+     * 运行期真源由 [LocalBottomBarClearance] 注入（已含系统 `navigationBars` inset）。
      */
-    val bottomBarClearance: Dp = bottomBarHeight + bottomBarBottomGap,
+    val bottomBarClearance: Dp = bottomBarHeight + bottomBarBottomGap + bottomBarBreathing,
+    /** 非悬浮标准 MIUIX 通栏底栏条目高度（规范第 3 节：64dp）。 */
+    val dockedBottomBarHeight: Dp = 64.dp,
+    /** 非悬浮标准 MIUIX 通栏底栏净内容底部留白（规范第 3 节：64 栏高 + 12 呼吸 = 76dp，不含系统导航 inset）。 */
+    val dockedBottomBarClearance: Dp = dockedBottomBarHeight + space6,
+    /** 无底栏页面底留白（规范第 2 节：24dp，不含系统导航 inset）。 */
+    val bottomPlainClearance: Dp = space10,
+    /** 悬浮浮层（回顶钮 / 多选条 / Toast）距底栏上方的空气间隙（规范 6.1/6.3：12dp）。 */
+    val bottomBarOverlayGap: Dp = space6,
 
     // ── 首页专用语义尺寸（跨组件保持一致的设计决策，非一次性约束）──
     /** 今日推荐卡片宽度。 */
@@ -640,6 +681,16 @@ val VeneraSpacing = VeneraSpacingTokens()
  * 仍拿到正确留白，而不是静默塌成 0。
  */
 val LocalBottomBarClearance = compositionLocalOf { VeneraSpacing.bottomBarClearance }
+
+/**
+ * 底部悬浮件（回顶钮 / 多选条 / 玻璃 Toast）距物理底边的让位距离（已含系统 navigationBars inset）：
+ * - 悬浮底栏在场：nav inset + 68 + 16 + 12 = nav inset + 96dp
+ * - 贴边通栏底栏在场：nav inset + 64 + 12 = nav inset + 76dp
+ * - 无底栏 / 侧栏档：nav inset + 16dp
+ */
+val LocalBottomOverlayOffset = compositionLocalOf {
+    VeneraSpacing.bottomBarHeight + VeneraSpacing.bottomBarBottomGap + VeneraSpacing.bottomBarOverlayGap
+}
 
 /** MD3 形状：跟随 Material3 默认圆角阶梯。 */
 val Md3Shapes = VeneraShapeTokens(

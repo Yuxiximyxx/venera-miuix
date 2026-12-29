@@ -105,14 +105,19 @@ class GalleryVideoActivity : ComponentActivity() {
         //
         // 现在**这一页不碰朝向**：跟着宿主走，全屏观感靠藏系统栏 + FIT 铺满。
         // 想横着看就横握手机 —— 本页吃 `configChanges`，同一朝向内的尺寸变化不重建。
-        enableEdgeToEdge()
-        window.statusBarColor = android.graphics.Color.TRANSPARENT
-        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+        enableImmersiveEdgeToEdge()
         // 屏幕防窥要覆盖到这一页：这里露的是整屏视频，比缩略图更该挡。
         applySecureScreenPreference()
         hideSystemBars()
         setContent {
             VeneraTheme {
+                // 全屏视频页恒为纯黑底，状态栏/导航栏临时呼出时强制浅色图标，避免浅色主题下图标隐形。
+                DisposableEffect(Unit) {
+                    val controller = WindowInsetsControllerCompat(window, window.decorView)
+                    controller.isAppearanceLightStatusBars = false
+                    controller.isAppearanceLightNavigationBars = false
+                    onDispose {}
+                }
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
                     FullscreenPlayer(
                         post = post,
